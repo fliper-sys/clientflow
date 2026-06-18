@@ -26,12 +26,12 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 
 const PRESET_AVATARS = [
-  { name: 'Dr. Bennett (Demo)', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=250' },
-  { name: 'Dr. Patel (Psychiatrist)', url: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=250' },
-  { name: 'Dr. Kim (Counselor)', url: 'https://images.unsplash.com/photo-1594824813573-246434de83fb?auto=format&fit=crop&q=80&w=250' },
-  { name: 'Dr. Sterling (Addictionologist)', url: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=250' },
-  { name: 'Dr. Grayson (Neuropsychologist)', url: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=250' },
-  { name: 'Alex Rivera (Creative Assistant)', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&amp;fit=crop&amp;q=80&amp;w=250' }
+  { name: 'Waving Professional Feminine', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWpweHFhcDNhNGRrNzN6M2ZhbXJndG95Z3pxdWt0OXBhMnAxbmswMiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/Vbd8eCrzQsh6p60fVP/giphy.gif' },
+  { name: 'Waving Professional Masculine', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzlzYnhrMGtyenNzZHhtMjg0ZjFzb2JmNDF0ZzhvdmNxNnpiYzZzMSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/L3W2vFz8fHl4T6g8gS/giphy.gif' },
+  { name: 'Laptop Typing Corporate', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbW81bWYwdWttNW90YmhyY2pnemV4bWVwZWtrYXg2OGphcmxlMzl0cCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/3oKIPnAiaWToIatK92/giphy.gif' },
+  { name: 'Workstation Coding', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMTIyamlqMmlwdzYyeHZyMTZyYTh6aGR3NWtlZ3N1YXZyandtcDgwaiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/uWYyZ86U7p8fS674jY/giphy.gif' },
+  { name: 'Creative Thinker', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMnllYnV1M2Q0b3pxaG9na2Y5ZXF6MnloMTYxOXpyY3Vub2o0ZmE4YyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/eNu6W91XFwBby5N5jV/giphy.gif' },
+  { name: 'Joyful Coffee Break', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMTYwenYxZHdrZHoxajJyd3R5MmZzZXZndjRycTZpdDdzMjRxNnhlZiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/j4eKoz2bB1fA1V2NnB/giphy.gif' }
 ];
 
 interface OnboardingProps {
@@ -397,7 +397,7 @@ export default function PractitionerOnboarding({ onComplete, isDarkMode, toggleD
                     {/* Starting Avatar Select Grid */}
                     <div className="space-y-2 pt-1.5">
                       <label className="text-[10.5px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">Select Starting Practitioner Log Avatar</label>
-                      <div className="grid grid-cols-6 gap-2">
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                         {PRESET_AVATARS.map((avatar, idx) => (
                           <button
                             key={idx}
