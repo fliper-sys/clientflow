@@ -12,7 +12,48 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
   const [pin, setPin] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [showPin, setShowPin] = useState(false);
-  const CORRECT_PIN = '1234';
+
+  const [hasConfiguredPin, setHasConfiguredPin] = useState<boolean>(() => {
+    const savedPin = localStorage.getItem('clientflow_custom_pin');
+    if (savedPin && savedPin.length === 4) {
+      return true;
+    }
+    try {
+      const saved = localStorage.getItem('clientflow_profile_data');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed.pin === 'string' && parsed.pin.length === 4 && parsed.pin !== '1234' && parsed.pin !== '') {
+          localStorage.setItem('clientflow_custom_pin', parsed.pin);
+          return true;
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+    return false;
+  });
+
+  const [correctPin, setCorrectPin] = useState<string>(() => {
+    const savedPin = localStorage.getItem('clientflow_custom_pin');
+    if (savedPin && savedPin.length === 4) return savedPin;
+    try {
+      const saved = localStorage.getItem('clientflow_profile_data');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed.pin === 'string' && parsed.pin.length === 4 && parsed.pin !== '') {
+          return parsed.pin;
+        }
+      }
+    } catch (e) {}
+    return '';
+  });
+
+  const [setupStep, setSetupStep] = useState<'enter' | 'confirm'>('enter');
+  const [tempPin, setTempPin] = useState<string>('');
+
+  const [isPanicLock, setIsPanicLock] = useState<boolean>(() => {
+    return localStorage.getItem('clientflow_panic_triggered') === 'true';
+  });
 
   // Biometrics details State
   const [isNativeMobile, setIsNativeMobile] = useState<boolean>(false);
@@ -59,8 +100,9 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
 
       // Unlock upon successful biometric auth
       setError(null);
-      setPin('1234');
+      setPin(correctPin || '1234');
       setTimeout(() => {
+        localStorage.removeItem('clientflow_panic_triggered');
         onUnlock();
       }, 150);
     } catch (err: any) {
@@ -79,15 +121,60 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
     if (pin.length < 4) {
       const newPin = pin + num;
       setPin(newPin);
-      if (newPin === CORRECT_PIN) {
-        setTimeout(() => {
-          onUnlock();
-        }, 150);
-      } else if (newPin.length === 4) {
-        setTimeout(() => {
-          setError('Invalid Security PIN. Access Denied.');
-          setPin('');
-        }, 200);
+      
+      if (hasConfiguredPin) {
+        if (newPin === correctPin) {
+          setTimeout(() => {
+            localStorage.removeItem('clientflow_panic_triggered');
+            onUnlock();
+          }, 150);
+        } else if (newPin.length === 4) {
+          setTimeout(() => {
+            setError('Invalid Security PIN. Access Denied.');
+            setPin('');
+          }, 200);
+        }
+      } else {
+        // PIN Onboarding/Creation Flow
+        if (newPin.length === 4) {
+          if (setupStep === 'enter') {
+            setTimeout(() => {
+              setTempPin(newPin);
+              setPin('');
+              setSetupStep('confirm');
+              setError(null);
+            }, 300);
+          } else {
+            // Confirm step
+            if (newPin === tempPin) {
+              setTimeout(() => {
+                localStorage.setItem('clientflow_custom_pin', newPin);
+                
+                // Align with profile data if available
+                try {
+                  const saved = localStorage.getItem('clientflow_profile_data');
+                  if (saved) {
+                    const parsed = JSON.parse(saved);
+                    parsed.pin = newPin;
+                    localStorage.setItem('clientflow_profile_data', JSON.stringify(parsed));
+                  }
+                } catch (e) {}
+
+                setCorrectPin(newPin);
+                setHasConfiguredPin(true);
+                localStorage.removeItem('clientflow_panic_triggered');
+                onUnlock();
+              }, 250);
+            } else {
+              setTimeout(() => {
+                setError('PINs do not match! Please start over.');
+                setPin('');
+                setTempPin('');
+                setSetupStep('enter');
+              }, 300);
+            }
+          }
+        }
       }
     }
   };
@@ -100,8 +187,9 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
   const simulateBiometric = () => {
     setError(null);
     setBiometricError(null);
-    setPin('1234');
+    setPin(correctPin || '1234');
     setTimeout(() => {
+      localStorage.removeItem('clientflow_panic_triggered');
       onUnlock();
     }, 150);
   };
@@ -138,13 +226,43 @@ export default function LockScreen({ onUnlock }: LockScreenProps) {
         </div>
         
         <h1 className="text-2xl font-bold tracking-tight text-white mb-1">ClientFlow Security Lock</h1>
-        <p className="text-xs text-slate-400 text-center uppercase tracking-widest mb-6">
+        <p className="text-xs text-slate-400 text-center uppercase tracking-widest mb-6 border-b border-slate-800/60 pb-1.5 w-full">
           LBtech · HIPAA & NDPR Compliant
         </p>
 
-        <p className="text-sm text-slate-300 text-center mb-8 max-w-xs">
-          Therapist verification required. Enter default practice PIN <code className="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-400">1234</code> or verify identity using integrated biometrics.
-        </p>
+        {isPanicLock && (
+          <div className="mb-6 w-full bg-rose-500/10 border border-rose-500/25 px-4 py-3.5 rounded-2xl flex items-start gap-2.5 text-left animate-pulse">
+            <span className="text-base leading-none shrink-0 mt-0.5">🚨</span>
+            <div>
+              <h4 className="text-[10px] font-extrabold uppercase text-rose-450 tracking-wider">Panic Lock Triggered</h4>
+              <p className="text-[10.5px] font-semibold text-rose-350 leading-relaxed mt-0.5">
+                The therapy caseload was locked instantly via Double-Escape escape keybind. Secure database segments are locked until authenticated credentials match.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {!hasConfiguredPin ? (
+          <div className="mb-6 w-full text-center px-4">
+            <span className="text-[10px] uppercase tracking-widest bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full font-bold inline-block mb-3 select-none">
+              Initializing Secure Lock
+            </span>
+            <p className="text-sm font-bold text-white">
+              {setupStep === 'enter' 
+                ? 'Create a custom 4-digit Practice PIN to seal clinical records on this device' 
+                : 'Confirm your custom 4-digit Practice PIN to activate'}
+            </p>
+            <p className="text-xs text-slate-400 mt-1.5 leading-normal">
+              {setupStep === 'enter'
+                ? 'Choose a memorable passcode. This removes the legacy default.'
+                : 'Type the same code again. Write this down in a safe vault.'}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-300 text-center mb-8 max-w-xs">
+            Practitioner authorization required. Enter your secure 4-digit PIN code or verify identity using integrated biometrics.
+          </p>
+        )}
 
         {/* PIN display indicators */}
         <div className="flex items-center space-x-3 mb-4">

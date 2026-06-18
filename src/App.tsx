@@ -9,6 +9,7 @@ import {
   Search, 
   Calendar, 
   Users, 
+  User,
   TrendingUp, 
   Lock, 
   Unlock, 
@@ -18,6 +19,7 @@ import {
   FileText, 
   LayoutDashboard, 
   Play, 
+  Pause, 
   CheckCircle, 
   Settings, 
   Eye, 
@@ -26,6 +28,7 @@ import {
   Mic, 
   MicOff, 
   LogOut, 
+  Filter,
   MapPin, 
   Sparkles, 
   BookOpen, 
@@ -48,6 +51,8 @@ import {
   GripVertical,
   Target,
   Trophy,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, BarChart, Bar, Cell } from 'recharts';
 import { motion, AnimatePresence } from 'motion/react';
@@ -60,11 +65,95 @@ import { INITIAL_CLIENTS, INITIAL_CALENDAR } from './initialData';
 import LockScreen from './components/LockScreen';
 import AnnotatedMediaBoard from './components/AnnotatedMediaBoard';
 import MoodTrendsCalendar from './components/MoodTrendsCalendar';
+import PersonalDocsPanel from './components/PersonalDocsPanel';
+import SettingsPanel from './components/SettingsPanel';
+import PractitionerOnboarding from './components/PractitionerOnboarding';
 
 export default function App() {
+  // Practitioner Accounts Registry (Multi-profile Support)
+  const [practitioners, setPractitioners] = useState<any[]>(() => {
+    const saved = localStorage.getItem('clientflow_practitioners');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {}
+    }
+    // Migrate legacy profileData if present
+    const legacy = localStorage.getItem('clientflow_profile_data');
+    if (legacy) {
+      try {
+        const parsed = JSON.parse(legacy);
+        if (parsed && parsed.fullName) {
+          const profileWithId = { ...parsed, id: parsed.id || 'legacy' };
+          const list = [profileWithId];
+          localStorage.setItem('clientflow_practitioners', JSON.stringify(list));
+          localStorage.setItem('clientflow_current_practitioner_id', profileWithId.id);
+          return list;
+        }
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  const [currentPractitionerId, setCurrentPractitionerId] = useState<string | null>(() => {
+    const activeId = localStorage.getItem('clientflow_current_practitioner_id');
+    if (activeId) return activeId;
+    const legacy = localStorage.getItem('clientflow_profile_data');
+    if (legacy) return 'legacy';
+    return null;
+  });
+
+  const [isOnboardingNew, setIsOnboardingNew] = useState<boolean>(false);
+
   // Authentication & Global State
   const [isLocked, setIsLocked] = useState<boolean>(true);
   const [isPrivacyMode, setIsPrivacyMode] = useState<boolean>(false);
+  const [showPrivacyConfig, setShowPrivacyConfig] = useState<boolean>(false);
+  const [trendDateRange, setTrendDateRange] = useState<'week' | 'month' | 'year' | 'all'>('all');
+  const [chartSelectedTag, setChartSelectedTag] = useState<string>('all');
+
+  // Theme & Immersive App Mode
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    const saved = localStorage.getItem('clientflow_dark_mode');
+    return saved === 'true';
+  });
+
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [isDarkMode]);
+
+  const toggleDarkMode = () => {
+    setIsDarkMode(prev => {
+      const next = !prev;
+      localStorage.setItem('clientflow_dark_mode', String(next));
+      return next;
+    });
+  };
+
+  const [privacyMaskNames, setPrivacyMaskNames] = useState<boolean>(() => {
+    const saved = localStorage.getItem('clientflow_privacy_mask_names');
+    return saved !== null ? saved === 'true' : true;
+  });
+  const [privacyBlurNotes, setPrivacyBlurNotes] = useState<boolean>(() => {
+    const saved = localStorage.getItem('clientflow_privacy_blur_notes');
+    return saved !== null ? saved === 'true' : true;
+  });
+  const [privacyObfuscateContact, setPrivacyObfuscateContact] = useState<boolean>(() => {
+    const saved = localStorage.getItem('clientflow_privacy_obfuscate_contact');
+    return saved !== null ? saved === 'true' : true;
+  });
+  const [privacyHoverReveal, setPrivacyHoverReveal] = useState<boolean>(() => {
+    const saved = localStorage.getItem('clientflow_privacy_hover_reveal');
+    return saved !== null ? saved === 'true' : true;
+  });
+  const [privacyPanicMode, setPrivacyPanicMode] = useState<boolean>(() => {
+    const saved = localStorage.getItem('clientflow_privacy_panic_mode');
+    return saved !== null ? saved === 'true' : true;
+  });
 
   // Privacy Auto-Trigger State and Refs
   const autoTriggerTimerRef = useRef<any>(null);
@@ -147,30 +236,195 @@ export default function App() {
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   
   // App UI State
-  const [currentView, setCurrentView] = useState<'dashboard' | 'calendar' | 'clients' | 'analytics'>('dashboard');
+  const [currentView, setCurrentView] = useState<'dashboard' | 'calendar' | 'clients' | 'analytics' | 'personalDocs' | 'settings'>('dashboard');
+  const [profileData, setProfileData] = useState(() => {
+    const saved = localStorage.getItem('clientflow_profile_data');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        // ignore
+      }
+    }
+    return {
+      fullName: 'Dr. Lauren Bennett, PsyD',
+      license: 'Licensed Clinical Psychologist (PsyD #48291)',
+      practiceName: 'Bennett Psychological Services & Associates',
+      specialties: ['Trauma-Informed EMDR', 'Cognitive Behavioral (CBT)', 'Mindfulness-Based Stress Reduction'],
+      pin: '1234',
+      email: 'dr.lauren@clientflow.com',
+      phone: '+1 (555) 345-4829',
+      workHoursStart: '09:00',
+      workHoursEnd: '17:00',
+      motto: 'Dedicated to providing evidence-based, compassionate care. Helping clients build resilience, align goals, and navigate life\'s complexities in a secure therapeutic space.',
+      avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=250',
+      maxCaseload: 25,
+      alertSound: 'classic-chime'
+    };
+  });
+
+  const isPersonal = profileData?.perspective === 'personal';
+  const patientTerm = isPersonal ? 'Topic' : 'Client';
+  const patientsTerm = isPersonal ? 'Topics' : 'Clients';
+  const caseloadTerm = isPersonal ? 'Personal Diary & Focus' : 'Client Caseload Master';
+  const practiceTerm = isPersonal ? 'Growth Analytics' : 'Practice Insights';
+  const scheduleTerm = isPersonal ? 'My Day Planner' : 'Schedule & Briefs';
+
   const [clients, setClients] = useState<ClientProfile[]>(() => {
     const saved = localStorage.getItem('clientflow_clients');
-    if (saved) return JSON.parse(saved);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {}
+    }
     const sandboxForce = localStorage.getItem('clientflow_sandbox_active');
     return sandboxForce === 'true' ? INITIAL_CLIENTS : [];
   });
   const [calendar, setCalendar] = useState<CalendarEvent[]>(() => {
     const saved = localStorage.getItem('clientflow_calendar');
-    if (saved) return JSON.parse(saved);
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {}
+    }
     const sandboxForce = localStorage.getItem('clientflow_sandbox_active');
     return sandboxForce === 'true' ? INITIAL_CALENDAR : [];
   });
 
-  const handleClearToRealData = () => {
-    if (confirm("Are you sure you want to remove all clinical sample sandbox clients and schedule records? This converts ClientFlow to a clean, empty state for real data.")) {
-      localStorage.setItem('clientflow_sandbox_active', 'false');
-      localStorage.setItem('clientflow_clients', JSON.stringify([]));
-      localStorage.setItem('clientflow_calendar', JSON.stringify([]));
-      setClients([]);
-      setCalendar([]);
-      setSelectedClient(null);
-      setLoggingSessionClient(null);
+  // Load siloed practitioner workspace resources on choice switch
+  useEffect(() => {
+    if (currentPractitionerId) {
+      const activePractitioner = practitioners.find(p => p.id === currentPractitionerId);
+      if (activePractitioner) {
+        setProfileData(activePractitioner);
+        localStorage.setItem('clientflow_profile_data', JSON.stringify(activePractitioner));
+        localStorage.setItem('clientflow_custom_pin', activePractitioner.pin);
+      }
+
+      const storedClients = localStorage.getItem(`clientflow_clients_${currentPractitionerId}`);
+      if (storedClients) {
+        try {
+          setClients(JSON.parse(storedClients));
+        } catch (e) {
+          setClients([]);
+        }
+      } else {
+        const sandboxForce = localStorage.getItem('clientflow_sandbox_active');
+        if (sandboxForce === 'true') {
+          setClients(INITIAL_CLIENTS);
+        } else {
+          setClients([]);
+        }
+      }
+
+      const storedCalendar = localStorage.getItem(`clientflow_calendar_${currentPractitionerId}`);
+      if (storedCalendar) {
+        try {
+          setCalendar(JSON.parse(storedCalendar));
+        } catch (e) {
+          setCalendar([]);
+        }
+      } else {
+        const sandboxForce = localStorage.getItem('clientflow_sandbox_active');
+        if (sandboxForce === 'true') {
+          setCalendar(INITIAL_CALENDAR);
+        } else {
+          setCalendar([]);
+        }
+      }
     }
+  }, [currentPractitionerId]);
+
+  // Sync back to local storage on edits
+  useEffect(() => {
+    if (currentPractitionerId) {
+      localStorage.setItem(`clientflow_clients_${currentPractitionerId}`, JSON.stringify(clients));
+      localStorage.setItem('clientflow_clients', JSON.stringify(clients));
+    }
+  }, [clients, currentPractitionerId]);
+
+  useEffect(() => {
+    if (currentPractitionerId) {
+      localStorage.setItem(`clientflow_calendar_${currentPractitionerId}`, JSON.stringify(calendar));
+      localStorage.setItem('clientflow_calendar', JSON.stringify(calendar));
+    }
+  }, [calendar, currentPractitionerId]);
+
+  useEffect(() => {
+    if (currentPractitionerId && profileData) {
+      localStorage.setItem('clientflow_profile_data', JSON.stringify(profileData));
+      
+      const index = practitioners.findIndex(p => p.id === currentPractitionerId);
+      if (index !== -1) {
+        const updated = [...practitioners];
+        const mergedObj = { ...profileData, id: currentPractitionerId };
+        if (JSON.stringify(updated[index]) !== JSON.stringify(mergedObj)) {
+          updated[index] = mergedObj;
+          setPractitioners(updated);
+          localStorage.setItem('clientflow_practitioners', JSON.stringify(updated));
+        }
+      }
+    }
+  }, [profileData, currentPractitionerId]);
+
+  const handleOnboardComplete = (profile: any, mode: 'sandbox' | 'clean') => {
+    const newId = String(Date.now());
+    const completeProfileObj = { ...profile, id: newId };
+    
+    // Save to lists
+    const updatedPractitioners = [...practitioners, completeProfileObj];
+    setPractitioners(updatedPractitioners);
+    localStorage.setItem('clientflow_practitioners', JSON.stringify(updatedPractitioners));
+
+    // Save active practitioner
+    setCurrentPractitionerId(newId);
+    localStorage.setItem('clientflow_current_practitioner_id', newId);
+
+    // Save active profile_data for standard backward legacy compatibility inside lock screen and other components
+    setProfileData(completeProfileObj);
+    localStorage.setItem('clientflow_profile_data', JSON.stringify(completeProfileObj));
+
+    // Configure Lock PIN inside LockScreen custom properties
+    localStorage.setItem('clientflow_custom_pin', profile.pin);
+
+    // Save environment sandbox mode select
+    if (mode === 'sandbox') {
+      localStorage.setItem('clientflow_sandbox_active', 'true');
+      setClients(INITIAL_CLIENTS);
+      localStorage.setItem(`clientflow_clients_${newId}`, JSON.stringify(INITIAL_CLIENTS));
+      localStorage.setItem('clientflow_clients', JSON.stringify(INITIAL_CLIENTS));
+      setCalendar(INITIAL_CALENDAR);
+      localStorage.setItem(`clientflow_calendar_${newId}`, JSON.stringify(INITIAL_CALENDAR));
+      localStorage.setItem('clientflow_calendar', JSON.stringify(INITIAL_CALENDAR));
+    } else {
+      localStorage.setItem('clientflow_sandbox_active', 'false');
+      setClients([]);
+      localStorage.setItem(`clientflow_clients_${newId}`, JSON.stringify([]));
+      localStorage.setItem('clientflow_clients', JSON.stringify([]));
+      setCalendar([]);
+      localStorage.setItem(`clientflow_calendar_${newId}`, JSON.stringify([]));
+      localStorage.setItem('clientflow_calendar', JSON.stringify([]));
+    }
+
+    // Set lock to screen
+    setIsLocked(false);
+  };
+
+  const [showWipeSandboxConfirm, setShowWipeSandboxConfirm] = useState(false);
+
+  const handleClearToRealData = () => {
+    setShowWipeSandboxConfirm(true);
+  };
+
+  const confirmClearToRealData = () => {
+    localStorage.setItem('clientflow_sandbox_active', 'false');
+    localStorage.setItem('clientflow_clients', JSON.stringify([]));
+    localStorage.setItem('clientflow_calendar', JSON.stringify([]));
+    setClients([]);
+    setCalendar([]);
+    setSelectedClient(null);
+    setLoggingSessionClient(null);
+    setShowWipeSandboxConfirm(false);
   };
 
   const handleRestoreDemoData = () => {
@@ -181,6 +435,21 @@ export default function App() {
     setCalendar(INITIAL_CALENDAR);
     setSelectedClient(null);
     setLoggingSessionClient(null);
+  };
+
+  // Dedicated HIPAA-aligned notifications / Toast messages inside sandbox iframe
+  const [activeToast, setActiveToast] = useState<{ title: string; description: string; type?: 'success' | 'info' | 'warning' } | null>(null);
+
+  const triggerToast = (title: string, description: string, type: 'success' | 'info' | 'warning' = 'success') => {
+    setActiveToast({ title, description, type });
+    setTimeout(() => {
+      setActiveToast(prev => {
+        if (prev && prev.title === title && prev.description === description) {
+          return null;
+        }
+        return prev;
+      });
+    }, 4500);
   };
 
   // Client Selection & Detail View States
@@ -229,7 +498,17 @@ export default function App() {
     mediaUrlOption: 'maps_mindmap'
   });
   const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [isRecordingPaused, setIsRecordingPaused] = useState<boolean>(false);
   const [recordingProgress, setRecordingProgress] = useState(0);
+  const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
+  const [showResetConfirm, setShowResetConfirm] = useState<boolean>(false);
+  const wasRecordingRef = useRef<boolean>(false);
+
+  const formatMMSSTime = (totalSeconds: number): string => {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  };
 
   // Active Media Editor state
   const [activeMediaDetails, setActiveMediaDetails] = useState<{
@@ -281,8 +560,10 @@ export default function App() {
         const permission = await Notification.requestPermission();
         setNotificationPermission(permission);
         if (permission === 'granted' && existingPermission !== 'granted') {
-          new Notification("ClientFlow Alerts Enabled", {
-            body: "You will now receive desktop notifications 15 minutes prior to scheduled therapy sessions.",
+          new Notification(isPersonal ? "DiaryFlow Alerts Enabled" : "ClientFlow Alerts Enabled", {
+            body: isPersonal 
+              ? "You will now receive desktop notifications 15 minutes prior to scheduled reflection blocks."
+              : "You will now receive desktop notifications 15 minutes prior to scheduled therapy sessions.",
             icon: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=100&auto=format&fit=crop"
           });
         }
@@ -371,40 +652,98 @@ export default function App() {
     localStorage.setItem('clientflow_calendar', JSON.stringify(calendar));
   }, [calendar]);
 
-  // Voice recording simulation effect
+  useEffect(() => {
+    localStorage.setItem('clientflow_privacy_mask_names', String(privacyMaskNames));
+  }, [privacyMaskNames]);
+
+  useEffect(() => {
+    localStorage.setItem('clientflow_privacy_blur_notes', String(privacyBlurNotes));
+  }, [privacyBlurNotes]);
+
+  useEffect(() => {
+    localStorage.setItem('clientflow_privacy_obfuscate_contact', String(privacyObfuscateContact));
+  }, [privacyObfuscateContact]);
+
+  useEffect(() => {
+    localStorage.setItem('clientflow_privacy_hover_reveal', String(privacyHoverReveal));
+  }, [privacyHoverReveal]);
+
+  useEffect(() => {
+    localStorage.setItem('clientflow_privacy_panic_mode', String(privacyPanicMode));
+  }, [privacyPanicMode]);
+
+  // Double-Escape Emergency Lockout keypress listener
+  useEffect(() => {
+    let lastEscPress = 0;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && privacyPanicMode) {
+        const now = Date.now();
+        if (now - lastEscPress < 550) { // Double clicked Esc within 550ms
+          setIsLocked(true);
+          localStorage.setItem('clientflow_panic_triggered', 'true');
+        }
+        lastEscPress = now;
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [privacyPanicMode]);
+
+  // Voice recording simulation effect supporting pauses
   useEffect(() => {
     let timer: any;
+    let secondsTimer: any;
+
     if (isRecording) {
-      setRecordingProgress(0);
-      timer = setInterval(() => {
-        setRecordingProgress((prev) => {
-          if (prev >= 100) {
-            setIsRecording(false);
-            // Insert dynamic clinical progression transcripts matching custom client goals
-            let simulatedText = "The client described feeling highly motivated today. Sleep and vitality metrics have stabilized close to baseline. We discussed setting positive interpersonal markers and practiced active emotional regulation exercises.";
-            if (loggingSessionClient) {
-              const name = loggingSessionClient.name;
-              const focusGoal = loggingSessionClient.goals ? `regarding "${loggingSessionClient.goals.split('.')[0]}"` : "regarding their primary clinical objectives";
-              if (loggingSessionClient.modality === 'CBT') {
-                simulatedText = `${name} reported moderate fatigue but sleep has shown positive gains today. We reviewed CBT worksheets, discussed setting proactive evening boundary blocks ${focusGoal}, and set goals for next week.`;
-              } else if (loggingSessionClient.modality === 'Psychodynamic') {
-                simulatedText = `${name} explored underlying emotional blocks and expressed somatic tension ${focusGoal}. The consultation focused on connecting current reactions with past attachment patterns and practicing safe affective release.`;
-              } else {
-                simulatedText = `${name} exhibited active clinical progression during today's ${loggingSessionClient.modality} session. We reviewed sleep hygiene schedules, discussed progress ${focusGoal}, and practiced somatic down-regulation exercises.`;
-              }
+      wasRecordingRef.current = true;
+
+      if (!isRecordingPaused) {
+        // Increment progress bar every 400ms (+4% each step)
+        timer = setInterval(() => {
+          setRecordingProgress((prev) => {
+            if (prev >= 100) {
+              setIsRecording(false);
+              return 105; // complete threshold
             }
-            setSessionForm(prevForm => ({
-              ...prevForm,
-              notes: prevForm.notes ? `${prevForm.notes}\n\n[Transcribed note]: ${simulatedText}` : `[Transcribed note]: ${simulatedText}`
-            }));
-            return 100;
+            return prev + 4;
+          });
+        }, 400);
+
+        // Increment actual timer seconds every 1000ms
+        secondsTimer = setInterval(() => {
+          setRecordingSeconds((prev) => prev + 1);
+        }, 1000);
+      }
+    } else {
+      if (wasRecordingRef.current) {
+        wasRecordingRef.current = false;
+        setIsRecordingPaused(false);
+
+        // Insert dynamic clinical progression transcripts matching custom client goals
+        let simulatedText = "The client described feeling highly motivated today. Sleep and vitality metrics have stabilized close to baseline. We discussed setting positive interpersonal markers and practiced active emotional regulation exercises.";
+        if (loggingSessionClient) {
+          const name = loggingSessionClient.name;
+          const focusGoal = loggingSessionClient.goals ? `regarding "${loggingSessionClient.goals.split('.')[0]}"` : "regarding their primary clinical objectives";
+          if (loggingSessionClient.modality === 'CBT') {
+            simulatedText = `${name} reported moderate fatigue but sleep has shown positive gains today. We reviewed CBT worksheets, discussed setting proactive evening boundary blocks ${focusGoal}, and set goals for next week.`;
+          } else if (loggingSessionClient.modality === 'Psychodynamic') {
+            simulatedText = `${name} explored underlying emotional blocks and expressed somatic tension ${focusGoal}. The consultation focused on connecting current reactions with past attachment patterns and practicing safe affective release.`;
+          } else {
+            simulatedText = `${name} exhibited active clinical progression during today's ${loggingSessionClient.modality} session. We reviewed sleep hygiene schedules, discussed progress ${focusGoal}, and practiced somatic down-regulation exercises.`;
           }
-          return prev + 10;
-        });
-      }, 300);
+        }
+        setSessionForm(prevForm => ({
+          ...prevForm,
+          notes: prevForm.notes ? `${prevForm.notes}\n\n[Transcribed note]: ${simulatedText}` : `[Transcribed note]: ${simulatedText}`
+        }));
+      }
     }
-    return () => clearInterval(timer);
-  }, [isRecording]);
+
+    return () => {
+      clearInterval(timer);
+      clearInterval(secondsTimer);
+    };
+  }, [isRecording, isRecordingPaused, loggingSessionClient]);
 
   // Offline handler simulates immediate sync saving
   const toggleOfflineMode = () => {
@@ -812,20 +1151,88 @@ export default function App() {
     return { total, active, avgProgress };
   };
 
+  const getAllClientTags = () => {
+    const tagSet = new Set<string>();
+    clients.forEach(c => {
+      if (c.tags) {
+        c.tags.forEach(t => {
+          if (t) tagSet.add(t);
+        });
+      }
+    });
+    return Array.from(tagSet).sort();
+  };
+
   // Structured analytic trend data for recharts
   const getOverallAnalyticalTrends = () => {
     // Generate dates representing latest session updates
-    const allSessions = clients.flatMap(c => c.history).sort((a, b) => a.date.localeCompare(b.date));
+    let allSessions = clients.flatMap(c => c.history).sort((a, b) => a.date.localeCompare(b.date));
     
-    // Group roughly by week coordinates or sequential indices for visualization
+    // Filter by specific client tags if selected
+    if (chartSelectedTag !== 'all') {
+      allSessions = allSessions.filter(s => {
+        const client = clients.find(c => c.id === s.clientId);
+        return client && client.tags && client.tags.includes(chartSelectedTag);
+      });
+    }
+    
+    // Filter by trendDateRange ('week', 'month', 'year', 'all')
+    const anchor = new Date("2026-06-17T00:00:00");
+    
+    allSessions = allSessions.filter(s => {
+      if (trendDateRange === 'all') return true;
+      const sDate = new Date(`${s.date}T00:00:00`);
+      const diffMs = anchor.getTime() - sDate.getTime();
+      const diffDays = diffMs / (1000 * 60 * 60 * 24);
+      
+      if (trendDateRange === 'week') {
+        return diffDays >= 0 && diffDays <= 7;
+      }
+      if (trendDateRange === 'month') {
+        return diffDays >= 0 && diffDays <= 30;
+      }
+      if (trendDateRange === 'year') {
+        return diffDays >= 0 && diffDays <= 365;
+      }
+      return true;
+    });
+
+    // Group roughly by sequential indices for visualization
     return allSessions.map((s, idx) => {
       const client = clients.find(c => c.id === s.clientId);
+      
+      // Calculate sequence index of this session relative only to this specific client's timeline to determine phase
+      const clientSeqHistory = client 
+        ? [...client.history].sort((a, b) => a.date.localeCompare(b.date))
+        : [];
+      const clientSeqIdx = clientSeqHistory.findIndex(h => h.id === s.id) + 1;
+      
+      let phase = 'Assessment';
+      if (clientSeqIdx >= 9) {
+        phase = 'Maintenance & Recovery';
+      } else if (clientSeqIdx >= 4) {
+        phase = 'Active Intervention';
+      }
+
+      // Map granular mood weights for plotting
+      let moodValue = 5.0;
+      if (s.mood === 'Positive' || s.mood === 'Productive') moodValue = 9.5;
+      else if (s.mood === 'Calm') moodValue = 8.0;
+      else if (s.mood === 'Reflective') moodValue = 6.5;
+      else if (s.mood === 'Neutral') moodValue = 5.0;
+      else if (s.mood === 'Anxious') moodValue = 3.5;
+      else if (s.mood === 'Difficult' || s.mood === 'Overwhelmed') moodValue = 2.0;
+
       return {
-        seq: `Session #${idx + 1}`,
+        seq: `S#${idx + 1}`,
+        date: s.date,
         clientName: client ? (isPrivacyMode ? client.clinicalId : client.name) : 'Anonymous',
         sleep: s.sleepQuality,
-        moodValue: s.mood === 'Positive' ? 9 : s.mood === 'Neutral' ? 6 : 3,
-        energy: s.energyLevel
+        mood: s.mood,
+        moodValue: moodValue,
+        energy: s.energyLevel,
+        phase: phase,
+        clientSeqIdx: clientSeqIdx
       };
     });
   };
@@ -905,6 +1312,117 @@ Generated securely on ClientFlow web server.
     setExportedPdfContent(reportText);
   };
 
+  // Check if we need to show onboarding/wizard
+  if (isOnboardingNew) {
+    return (
+      <PractitionerOnboarding
+        onComplete={(profile, mode) => {
+          handleOnboardComplete(profile, mode);
+          setIsOnboardingNew(false);
+        }}
+        isDarkMode={isDarkMode}
+        toggleDarkMode={toggleDarkMode}
+      />
+    );
+  }
+
+  // Check if we have no active practitioner
+  if (!currentPractitionerId) {
+    if (practitioners.length === 0) {
+      return (
+        <PractitionerOnboarding
+          onComplete={(profile, mode) => {
+            handleOnboardComplete(profile, mode);
+          }}
+          isDarkMode={isDarkMode}
+          toggleDarkMode={toggleDarkMode}
+        />
+      );
+    }
+
+    // Render Practitioner Sign-In / Account Selection screen
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-[#0b0f19] flex flex-col items-center justify-center p-4 selection:bg-emerald-500/20 font-sans">
+        
+        {/* Brand Header */}
+        <div className="text-center mb-8">
+          <div className="bg-slate-900 dark:bg-emerald-500/15 rounded-2xl p-3.5 inline-flex items-center justify-center shadow-lg mb-3">
+            <span className="font-mono font-black text-2xl text-emerald-400">CF</span>
+          </div>
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center justify-center gap-2">
+            <span>ClientFlow Hub</span>
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 uppercase tracking-widest font-bold">Secure Clinic Entrance Gate</p>
+        </div>
+
+        {/* Profiles Layout */}
+        <div className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-[#1e293b] p-6 rounded-3xl w-full max-w-md shadow-xl transition-all">
+          <h2 className="text-[11px] font-bold text-slate-400 dark:text-slate-300 uppercase tracking-widest mb-4 text-center">Select Clinical Workspace</h2>
+          
+          <div className="space-y-2.5 max-h-[280px] overflow-y-auto pr-1">
+            {practitioners.map((practitioner) => (
+              <button
+                key={practitioner.id}
+                onClick={() => {
+                  setCurrentPractitionerId(practitioner.id);
+                  localStorage.setItem('clientflow_current_practitioner_id', practitioner.id);
+                  setProfileData(practitioner);
+                  localStorage.setItem('clientflow_profile_data', JSON.stringify(practitioner));
+                  localStorage.setItem('clientflow_custom_pin', practitioner.pin);
+                  
+                  const storedClients = localStorage.getItem(`clientflow_clients_${practitioner.id}`);
+                  if (storedClients) {
+                    setClients(JSON.parse(storedClients));
+                  } else {
+                    setClients([]);
+                  }
+                  
+                  const storedCalendar = localStorage.getItem(`clientflow_calendar_${practitioner.id}`);
+                  if (storedCalendar) {
+                    setCalendar(JSON.parse(storedCalendar));
+                  } else {
+                    setCalendar([]);
+                  }
+                  
+                  setIsLocked(true); // Locks so PIN is requested of this user!
+                }}
+                className="w-full text-left p-3.5 rounded-2xl border border-slate-150 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/35 hover:bg-slate-100 hover:dark:bg-slate-800/80 transition flex items-center gap-3.5 group cursor-pointer"
+              >
+                <img 
+                  src={practitioner.avatarUrl} 
+                  alt={practitioner.fullName} 
+                  className="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="font-extrabold text-slate-900 dark:text-white text-sm truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400">{practitioner.fullName}</p>
+                  <p className="text-[10px] text-slate-400 dark:text-slate-400 truncate mt-0.5">{practitioner.license.split('(')[0]?.trim() || ''}</p>
+                  <p className="text-[10.5px] text-slate-500 dark:text-emerald-400 mt-1 font-semibold flex items-center gap-1">
+                    <span className="truncate">{practitioner.practiceName}</span>
+                  </p>
+                </div>
+                <div className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-850 text-slate-400 group-hover:bg-emerald-500/10 group-hover:text-emerald-500 transition shrink-0">
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div className="border-t border-slate-150 dark:border-[#1e293b] my-4" />
+
+          {/* New Profile Registration Button */}
+          <button
+            onClick={() => {
+              setIsOnboardingNew(true);
+            }}
+            className="w-full bg-emerald-500 hover:bg-emerald-400 dark:bg-emerald-500/10 hover:dark:bg-emerald-500/20 text-slate-950 dark:text-emerald-400 border border-emerald-500/20 font-bold py-3 px-4 rounded-2xl text-xs transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>➕ REGISTER NEW CLINIC WORKSPACE</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // Check if we need to show the Security Screen
   if (isLocked) {
     return <LockScreen onUnlock={() => setIsLocked(false)} />;
@@ -924,7 +1442,7 @@ Generated securely on ClientFlow web server.
   const allSystemTags = ['All', ...Array.from(new Set(clients.flatMap(c => c.tags)))];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
       
       {/* 📡 Simulated Sync/Offline Diagnostic Banner */}
       <AnimatePresence>
@@ -957,23 +1475,23 @@ Generated securely on ClientFlow web server.
       </AnimatePresence>
 
       {/* 🚀 Top Navigation Dashboard Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 px-6 py-4 shadow-xs">
+      <header className="bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 px-6 py-4 shadow-xs transition-colors duration-200">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           
           {/* Main Title Metadata */}
           <div className="flex items-center gap-3">
-            <div className="bg-slate-900 text-white rounded-xl p-2.5 shadow-md flex items-center justify-center">
+            <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-xl p-2.5 shadow-md flex items-center justify-center border border-slate-800 dark:border-slate-700">
               <span className="font-bold text-lg tracking-wider font-mono text-emerald-400">CF</span>
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-slate-900">ClientFlow</h1>
-                <span className="text-[10px] uppercase tracking-widest bg-slate-100 px-2 py-0.5 rounded-full text-slate-500 font-bold">
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">ClientFlow</h1>
+                <span className="text-[10px] uppercase tracking-widest bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-slate-500 dark:text-slate-400 font-bold">
                   Phase 2 MVP
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
-                Operating system for modern therapy practices · by <strong className="text-slate-700">LBtech</strong> (Jos, Nigeria)
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {isPersonal ? "Personal growth companion & secure vault" : "Operating system for modern therapy practices"} · by <strong className="text-slate-700 dark:text-slate-300">LBtech</strong> (Jos, Nigeria)
               </p>
             </div>
           </div>
@@ -981,33 +1499,207 @@ Generated securely on ClientFlow web server.
           {/* Quick Stats / Environment Controls */}
           <div className="flex flex-wrap items-center gap-2.5">
             
+            {/* Highly Visually Distinct Theme Selector Slide-Toggle */}
+            <div className="relative flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700/50 shadow-sm">
+              {/* Sliding highlight indicator using motion.div */}
+              <motion.div
+                className="absolute inset-y-1 bg-white dark:bg-slate-900 rounded-xl shadow-xs"
+                layout
+                transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                style={{
+                  width: "calc(50% - 4px)",
+                  left: isDarkMode ? "calc(50% + 2px)" : "2px"
+                }}
+              />
+              
+              {/* Light Mode Button option */}
+              <button
+                onClick={() => { if (isDarkMode) toggleDarkMode(); }}
+                className={`relative z-10 flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-0 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 duration-100 ease-out cursor-pointer ${
+                  !isDarkMode 
+                    ? "text-slate-900 dark:text-white" 
+                    : "text-slate-400 hover:text-slate-500"
+                }`}
+                title="Switch to Light Mode"
+                id="header-theme-light"
+              >
+                <Sun className={`w-3.5 h-3.5 transition-transform duration-300 ${!isDarkMode ? "text-amber-500 rotate-12 scale-110" : ""}`} />
+                <span className="hidden sm:inline">Light</span>
+              </button>
+
+              {/* Dark Mode Button option */}
+              <button
+                onClick={() => { if (!isDarkMode) toggleDarkMode(); }}
+                className={`relative z-10 flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-0 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 duration-100 ease-out cursor-pointer ${
+                  isDarkMode 
+                    ? "text-slate-900 dark:text-white" 
+                    : "text-slate-400 hover:text-slate-500"
+                }`}
+                title="Switch to Dark Mode"
+                id="header-theme-dark"
+              >
+                <Moon className={`w-3.5 h-3.5 transition-transform duration-300 ${isDarkMode ? "text-indigo-400 -rotate-12 scale-110" : ""}`} />
+                <span className="hidden sm:inline">Dark</span>
+              </button>
+            </div>
+
             {/* Privacy Mode Trigger */}
-            <button
-              onClick={() => {
-                setIsPrivacyMode(!isPrivacyMode);
-                isAutoEngagedRef.current = false;
-              }}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
-                isPrivacyMode 
-                  ? 'bg-rose-50 text-rose-700 border border-rose-200 shadow-xs' 
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
-              id="privacy-mode-btn"
-              title="Instantly block names and images in public spaces. Privacy Auto-Trigger active (will automatically engage after 60s of inactive user focus)."
-            >
-              {isPrivacyMode ? (
-                <EyeOff className="w-3.5 h-3.5 text-rose-600 animate-pulse" />
-              ) : (
-                <Eye className="w-3.5 h-3.5" />
-              )}
-              <span>
-                {isPrivacyMode 
-                  ? isAutoEngagedRef.current 
-                    ? 'Privacy Guard (Auto)' 
-                    : 'Privacy Mode Active'
-                  : 'Enable Privacy Guard'}
-              </span>
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => {
+                  setIsPrivacyMode(!isPrivacyMode);
+                  isAutoEngagedRef.current = false;
+                }}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                  isPrivacyMode 
+                    ? 'bg-rose-50 text-rose-700 border border-rose-200 shadow-xs' 
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                }`}
+                id="privacy-mode-btn"
+                title="Instantly block names and images in public spaces. Privacy Auto-Trigger active (will automatically engage after 60s of inactive user focus)."
+              >
+                {isPrivacyMode ? (
+                  <EyeOff className="w-3.5 h-3.5 text-rose-600 animate-pulse" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {isPrivacyMode 
+                    ? isAutoEngagedRef.current 
+                      ? 'Privacy Guard (Auto)' 
+                      : 'Privacy Mode Active'
+                    : 'Enable Privacy Guard'}
+                </span>
+              </button>
+
+              {/* Privacy Settings Cog */}
+              <div className="relative">
+                <button
+                  onClick={() => setShowPrivacyConfig(!showPrivacyConfig)}
+                  className={`flex items-center justify-center p-2 rounded-xl transition ${
+                    showPrivacyConfig 
+                      ? 'bg-slate-800 text-slate-100 shadow-md ring-1 ring-slate-700' 
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                  title="Configure Granular Privacy Guard Options"
+                >
+                  <Settings className={`w-3.5 h-3.5 ${showPrivacyConfig ? 'animate-spin' : ''}`} />
+                </button>
+                
+                <AnimatePresence>
+                  {showPrivacyConfig && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                      className="absolute right-0 mt-2 z-50 w-72 bg-slate-900 border border-slate-800 text-white rounded-2xl p-4 shadow-2xl flex flex-col gap-3.5 text-left font-sans"
+                    >
+                      <div className="flex items-center gap-2 border-b border-slate-800 pb-2.5">
+                        <Lock className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 leading-tight">{isPersonal ? "Diary Privacy Shield" : "HIPAA Privacy Settings"}</h4>
+                          <span className="text-[8.5px] text-slate-400 uppercase tracking-widest font-bold block mt-0.5">{isPersonal ? "Personal Security Deck" : "Practice Control Deck"}</span>
+                        </div>
+                      </div>
+
+                      {/* Option 1: Names masking */}
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <div className="flex-1">
+                          <p className="font-bold text-slate-200">{isPersonal ? "Diary Topic Masking" : "Clinical ID Obfuscation"}</p>
+                          <p className="text-[10px] text-slate-450 leading-tight">{isPersonal ? "Replace sensitive name headings with secure pseudonyms inside diaries." : "Replace client names with secure clinical IDs inside caseload catalogs."}</p>
+                        </div>
+                        <button
+                          onClick={() => setPrivacyMaskNames(!privacyMaskNames)}
+                          className={`w-9 h-5 rounded-full p-0.5 transition-colors duration-200 shrink-0 focus:outline-none ${
+                            privacyMaskNames ? 'bg-emerald-500' : 'bg-slate-700'
+                          }`}
+                        >
+                          <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ${
+                            privacyMaskNames ? 'translate-x-4' : 'translate-x-0'
+                          }`} />
+                        </button>
+                      </div>
+
+                      {/* Option 2: Address and Contacts */}
+                      <div className="flex items-center justify-between gap-3 text-xs border-t border-slate-800/60 pt-2.5">
+                        <div className="flex-1">
+                          <p className="font-bold text-slate-200">Redact Contact Info</p>
+                          <p className="text-[10px] text-slate-450 leading-tight">Conceal phone, emails, emergency contacts, & home addresses.</p>
+                        </div>
+                        <button
+                          onClick={() => setPrivacyObfuscateContact(!privacyObfuscateContact)}
+                          className={`w-9 h-5 rounded-full p-0.5 transition-colors duration-200 shrink-0 focus:outline-none ${
+                            privacyObfuscateContact ? 'bg-emerald-500' : 'bg-slate-700'
+                          }`}
+                        >
+                          <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ${
+                            privacyObfuscateContact ? 'translate-x-4' : 'translate-x-0'
+                          }`} />
+                        </button>
+                      </div>
+
+                      {/* Option 3: Redact and blur Patient Notes */}
+                      <div className="flex items-center justify-between gap-3 text-xs border-t border-slate-800/60 pt-2.5">
+                        <div className="flex-1">
+                          <p className="font-bold text-slate-200">Frosted Notes Shield</p>
+                          <p className="text-[10px] text-slate-450 leading-tight">Apply blurred security lens on records to prevent over-the-shoulder leaks.</p>
+                        </div>
+                        <button
+                          onClick={() => setPrivacyBlurNotes(!privacyBlurNotes)}
+                          className={`w-9 h-5 rounded-full p-0.5 transition-colors duration-200 shrink-0 focus:outline-none ${
+                            privacyBlurNotes ? 'bg-emerald-500' : 'bg-slate-700'
+                          }`}
+                        >
+                          <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ${
+                            privacyBlurNotes ? 'translate-x-4' : 'translate-x-0'
+                          }`} />
+                        </button>
+                      </div>
+
+                      {/* Option 4: Hover Peek Reveal */}
+                      <div className="flex items-center justify-between gap-3 text-xs border-t border-slate-800/60 pt-2.5">
+                        <div className="flex-1">
+                          <p className="font-bold text-slate-200">Interactive Hover Reveal</p>
+                          <p className="text-[10px] text-slate-450 leading-tight">Allow instant reveal of blurred text elements when hovered or hovered.</p>
+                        </div>
+                        <button
+                          onClick={() => setPrivacyHoverReveal(!privacyHoverReveal)}
+                          className={`w-9 h-5 rounded-full p-0.5 transition-colors duration-250 shrink-0 focus:outline-none ${
+                            privacyHoverReveal ? 'bg-emerald-500' : 'bg-slate-700'
+                          }`}
+                        >
+                          <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ${
+                            privacyHoverReveal ? 'translate-x-4' : 'translate-x-0'
+                          }`} />
+                        </button>
+                      </div>
+
+                      {/* Option 5: Double Escape Emergency panic button */}
+                      <div className="flex items-center justify-between gap-3 text-xs border-t border-slate-800/60 pt-2.5">
+                        <div className="flex-1">
+                          <p className="font-bold text-slate-200 font-mono tracking-tight text-rose-450">Double-Esc Panic Lock</p>
+                          <p className="text-[10px] text-slate-450 leading-tight">Instantly secure the software workspace on pressing the 'Esc' key twice.</p>
+                        </div>
+                        <button
+                          onClick={() => setPrivacyPanicMode(!privacyPanicMode)}
+                          className={`w-9 h-5 rounded-full p-0.5 transition-colors duration-200 shrink-0 focus:outline-none ${
+                            privacyPanicMode ? 'bg-emerald-500' : 'bg-slate-700'
+                          }`}
+                        >
+                          <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ${
+                            privacyPanicMode ? 'translate-x-4' : 'translate-x-0'
+                          }`} />
+                        </button>
+                      </div>
+                      
+                      <div className="text-[9px] text-slate-500 text-center border-t border-slate-800 pt-2 mt-1">
+                        Options synced to browser LocalStorage.
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
 
             {/* Offline Simulator Switcher */}
             <button
@@ -1042,9 +1734,76 @@ Generated securely on ClientFlow web server.
             <div className="h-6 w-[1px] bg-slate-200" />
 
             {/* Monetization SaaS status info */}
-            <div className="text-right text-[11px] leading-tight">
-              <span className="font-semibold block text-slate-800 font-mono">Solo Account</span>
-              <span className="text-slate-400 font-medium">Bari Love Angul</span>
+            {/* Real Practitioner Dropdown Selector */}
+            <div className="relative group/account">
+              <button
+                className="flex items-center gap-2.5 text-left bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-755 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/60 transition cursor-pointer"
+                title="Manage practitioner clinical account"
+              >
+                <img 
+                  src={profileData.avatarUrl} 
+                  alt={profileData.fullName} 
+                  className="w-8 h-8 rounded-full object-cover border border-slate-250 dark:border-slate-700"
+                />
+                <div className="text-left text-[11.5px] leading-tight pr-1.5 hidden md:block">
+                  <span className="font-bold text-slate-800 dark:text-slate-200 block truncate max-w-[125px]">{profileData.fullName.split(',')[0]}</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-semibold font-mono text-[9px] uppercase tracking-wider block">{profileData.license.split(' ').slice(0, 2).join(' ')}</span>
+                </div>
+              </button>
+
+              {/* Hover Dropdown Menu */}
+              <div className="absolute right-0 mt-1.5 w-56 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-2 hidden group-hover/account:block hover:block z-50 text-xs animate-in fade-in duration-100">
+                <div className="px-2.5 py-2 border-b border-slate-100 dark:border-slate-800/60 mb-1.5">
+                  <p className="font-extrabold text-slate-900 dark:text-white truncate">{profileData.fullName}</p>
+                  <p className="text-[10px] text-slate-450 dark:text-slate-400 truncate mt-0.5">{profileData.practiceName}</p>
+                </div>
+
+                <div className="space-y-0.5">
+                  <button
+                    onClick={() => {
+                      setCurrentView('settings');
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-slate-50 hover:dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 flex items-center gap-2 transition cursor-pointer"
+                  >
+                    <User className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Credentials Profile</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setCurrentPractitionerId(null);
+                      localStorage.removeItem('clientflow_current_practitioner_id');
+                      setIsLocked(true);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-slate-50 hover:dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 flex items-center gap-2 transition cursor-pointer"
+                  >
+                    <Users className="w-3.5 h-3.5 text-indigo-500" />
+                    <span>Switch Workspace</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setIsOnboardingNew(true);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-slate-50 hover:dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 flex items-center gap-2 transition cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-blue-500" />
+                    <span>Register New Practice</span>
+                  </button>
+
+                  <div className="border-t border-slate-100 dark:border-slate-800/60 my-1.5" />
+
+                  <button
+                    onClick={() => {
+                      setIsLocked(true);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/20 text-rose-600 dark:text-rose-400 flex items-center gap-2 transition font-semibold cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Lock Session</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1057,15 +1816,15 @@ Generated securely on ClientFlow web server.
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-slate-300">
             <span className="flex items-center gap-1.5">
               <UserCheck className="w-4 h-4 text-emerald-400" />
-              <strong>Caseload:</strong> {getCaseloadSummary().total} active/listed practitioners
+              <strong>{isPersonal ? "Diary Topics" : "Caseload"}:</strong> {getCaseloadSummary().total} active/listed {isPersonal ? "topics" : "clients"}
             </span>
             <span className="flex items-center gap-1.5">
               <Flame className="w-4 h-4 text-orange-400 animate-pulse" />
-              <strong>Milestone Velocity:</strong> {getCaseloadSummary().avgProgress}% average progress
+              <strong>{isPersonal ? "Reflection Velocity" : "Milestone Velocity"}:</strong> {getCaseloadSummary().avgProgress}% progress average
             </span>
             <span className="hidden sm:inline-block text-slate-500">|</span>
             <span className="text-emerald-400 flex items-center gap-1">
-              ✓ HIPAA Compliant Cloud Sync Active
+              ✓ {isPersonal ? "Encrypted Private Local Vault Active" : "HIPAA Compliant Cloud Sync Active"}
             </span>
           </div>
 
@@ -1097,51 +1856,75 @@ Generated securely on ClientFlow web server.
       </section>
 
       {/* 🌿 Main Workspace Split Interface */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 pb-24 lg:pb-6">
         
-        {/* Left Column Navigation (Visual Tab Bar) */}
-        <div className="lg:col-span-3 flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-3 lg:pb-0 border-b lg:border-b-0 border-slate-200 select-none">
+        {/* Left Column Navigation (Visual Tab Bar - Desktop-only) */}
+        <div className="hidden lg:flex lg:col-span-3 flex-col gap-2.5 overflow-visible select-none">
           
           <button
             onClick={() => { setCurrentView('dashboard'); setSelectedClient(null); }}
             className={`w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 font-semibold text-sm transition shrink-0 ${
               currentView === 'dashboard'
-                ? 'bg-white text-slate-900 border border-slate-200 shadow-xs'
+                ? 'bg-slate-100 text-slate-900 border border-slate-250/60 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
-            <LayoutDashboard className="w-4 h-4" />
-            <span>Schedule & Briefs</span>
+            <LayoutDashboard className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{scheduleTerm}</span>
           </button>
 
           <button
             onClick={() => { setCurrentView('clients'); }}
             className={`w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 font-semibold text-sm transition shrink-0 ${
               currentView === 'clients'
-                ? 'bg-white text-slate-900 border border-slate-200 shadow-xs'
+                ? 'bg-slate-100 text-slate-900 border border-slate-250/60 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
-            <Users className="w-4 h-4" />
-            <span>Client Caseload Master</span>
+            <Users className="w-4 h-4 text-blue-500 shrink-0" />
+            <span>{caseloadTerm}</span>
           </button>
 
           <button
             onClick={() => { setCurrentView('analytics'); setSelectedClient(null); }}
             className={`w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 font-semibold text-sm transition shrink-0 ${
               currentView === 'analytics'
-                ? 'bg-white text-slate-900 border border-slate-200 shadow-xs'
+                ? 'bg-slate-100 text-slate-900 border border-slate-250/60 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
-            <TrendingUp className="w-4 h-4" />
-            <span>Practice Insights</span>
+            <TrendingUp className="w-4 h-4 text-indigo-500 shrink-0" />
+            <span>{practiceTerm}</span>
           </button>
 
-          <div className="hidden lg:block my-4 border-t border-slate-200" />
+          <button
+            onClick={() => { setCurrentView('personalDocs'); setSelectedClient(null); }}
+            className={`w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 font-semibold text-sm transition shrink-0 ${
+              currentView === 'personalDocs'
+                ? 'bg-slate-100 text-slate-900 border border-slate-250/60 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <BookOpen className="w-4 h-4 text-emerald-500 shrink-0" />
+            <span>Reflections Journal</span>
+          </button>
+
+          <button
+            onClick={() => { setCurrentView('settings'); setSelectedClient(null); }}
+            className={`w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 font-semibold text-sm transition shrink-0 ${
+              currentView === 'settings'
+                ? 'bg-slate-100 text-slate-900 border border-slate-250/60 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Settings className="w-4 h-4 text-slate-700 shrink-0" />
+            <span>Settings & Profile</span>
+          </button>
+
+          <div className="my-3 border-t border-slate-200" />
 
           {/* Quick Actions Panel */}
-          <div className="hidden lg:flex flex-col gap-3 p-4 bg-slate-900 text-white rounded-2xl shadow-inner relative overflow-hidden">
+          <div className="flex flex-col gap-3 p-4 bg-slate-900 text-white rounded-2xl shadow-inner relative overflow-hidden">
             <div className="absolute top-0 right-0 p-8 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
             <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Fast Practitioner Logs</h4>
             <p className="text-[11px] text-slate-300">Complete standard documentation notes in under 3 minutes.</p>
@@ -1151,7 +1934,7 @@ Generated securely on ClientFlow web server.
                 setLoggingSessionClient(clients[0]);
                 setCurrentView('clients');
               }}
-              className="mt-1 w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5"
+              className="mt-1 w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Record Active Session</span>
@@ -1159,7 +1942,7 @@ Generated securely on ClientFlow web server.
 
             <button
               onClick={() => setIsAddingClient(true)}
-              className="w-full bg-slate-800 hover:bg-slate-705 text-white font-semibold py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 border border-slate-700"
+              className="w-full bg-slate-800 hover:bg-slate-750 text-white font-semibold py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 border border-slate-700 cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               <span>Register New Client</span>
@@ -1167,9 +1950,9 @@ Generated securely on ClientFlow web server.
           </div>
 
           {/* Localized stats details regarding Paper/Spreadsheet challenge */}
-          <div className="hidden lg:block bg-white p-4 rounded-2xl border border-slate-250/60 shadow-xs text-xs">
+          <div className="bg-white p-4 rounded-2xl border border-slate-250/60 shadow-xs text-xs">
             <div className="flex items-center gap-1.5 font-bold text-slate-700 mb-1">
-              <AlertTriangle className="w-4 h-4 text-amber-500" />
+              <AlertTriangle className="w-4 h-4 text-amber-500 animate-pulse" />
               <span>Did you know?</span>
             </div>
             <p className="text-slate-500 leading-relaxed text-[11px]">
@@ -1195,7 +1978,7 @@ Generated securely on ClientFlow web server.
                 <div className="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <UserPlus className="text-emerald-500 w-5 h-5" />
-                    <span>Onboard New Therapy Practice Client</span>
+                    <span>{isPersonal ? "Add New Personal Diary Focus" : "Onboard New Therapy Practice Client"}</span>
                   </h3>
                   <button onClick={() => setIsAddingClient(false)} className="text-slate-400 hover:text-slate-600 p-1">
                     <X className="w-5 h-5" />
@@ -1229,18 +2012,18 @@ Generated securely on ClientFlow web server.
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="font-semibold text-slate-700">Primary Modality *</label>
+                        <label className="font-semibold text-slate-700">{isPersonal ? "Focus Category *" : "Primary Modality *"}</label>
                         <select
                           value={newClientForm.modality}
                           onChange={(e) => setNewClientForm({...newClientForm, modality: e.target.value as any})}
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         >
-                          <option value="CBT">CBT (Cognitive Behavioral)</option>
-                          <option value="ACT">ACT (Acceptance & Commitment)</option>
-                          <option value="Psychodynamic">Psychodynamic Theory</option>
-                          <option value="Integrative">Integrative Approach</option>
-                          <option value="Humanistic">Humanistic Therapy</option>
-                          <option value="Coaching">Mental Wellness Coaching</option>
+                          <option value="CBT">{isPersonal ? "Habit & Productivity Flow (CBT)" : "CBT (Cognitive Behavioral)"}</option>
+                          <option value="ACT">{isPersonal ? "Mindfulness & Gratitude (ACT)" : "ACT (Acceptance & Commitment)"}</option>
+                          <option value="Psychodynamic">{isPersonal ? "Emotional Deep Dive" : "Psychodynamic Theory"}</option>
+                          <option value="Integrative">{isPersonal ? "General Study / Goal Setting" : "Integrative Approach"}</option>
+                          <option value="Humanistic">{isPersonal ? "Self-Actualization" : "Humanistic Therapy"}</option>
+                          <option value="Coaching">{isPersonal ? "Personal Execution Tactics" : "Mental Wellness Coaching"}</option>
                         </select>
                       </div>
                     </div>
@@ -1399,11 +2182,11 @@ Generated securely on ClientFlow web server.
 
                   {/* --- Section 4: Clinical Objectives & Screen Summary --- */}
                   <div className="bg-slate-50 p-4 rounded-xl border border-slate-150 space-y-3">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">4. Therapy Target Objectives & Baseline Rating</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">4. {isPersonal ? "Focus Target Objectives & Baseline Rating" : "Therapy Target Objectives & Baseline Rating"}</span>
                     
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                       <div className="space-y-1 sm:col-span-3">
-                        <label className="font-semibold text-slate-700">Therapy Objectives & Treatment Goals *</label>
+                        <label className="font-semibold text-slate-700">{isPersonal ? "Personal Objectives & Growth Goals *" : "Therapy Objectives & Treatment Goals *"}</label>
                         <input
                           type="text"
                           required
@@ -1519,18 +2302,18 @@ Generated securely on ClientFlow web server.
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="font-semibold text-slate-700">Primary Modality *</label>
+                        <label className="font-semibold text-slate-700">{isPersonal ? "Focus Category *" : "Primary Modality *"}</label>
                         <select
                           value={editClientForm.modality}
                           onChange={(e) => setEditClientForm({...editClientForm, modality: e.target.value as any})}
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         >
-                          <option value="CBT">CBT (Cognitive Behavioral)</option>
-                          <option value="ACT">ACT (Acceptance & Commitment)</option>
-                          <option value="Psychodynamic">Psychodynamic Theory</option>
-                          <option value="Integrative">Integrative Approach</option>
-                          <option value="Humanistic">Humanistic Therapy</option>
-                          <option value="Coaching">Mental Wellness Coaching</option>
+                          <option value="CBT">{isPersonal ? "Habit & Productivity Flow (CBT)" : "CBT (Cognitive Behavioral)"}</option>
+                          <option value="ACT">{isPersonal ? "Mindfulness & Gratitude (ACT)" : "ACT (Acceptance & Commitment)"}</option>
+                          <option value="Psychodynamic">{isPersonal ? "Emotional Deep Dive" : "Psychodynamic Theory"}</option>
+                          <option value="Integrative">{isPersonal ? "General Study / Goal Setting" : "Integrative Approach"}</option>
+                          <option value="Humanistic">{isPersonal ? "Self-Actualization" : "Humanistic Therapy"}</option>
+                          <option value="Coaching">{isPersonal ? "Personal Execution Tactics" : "Mental Wellness Coaching"}</option>
                         </select>
                       </div>
                     </div>
@@ -1681,11 +2464,11 @@ Generated securely on ClientFlow web server.
 
                   {/* --- Section 4: Clinical Objectives & Screen Summary --- */}
                   <div className="bg-slate-50 p-4 rounded-xl border border-slate-150 space-y-3">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">4. Therapy Target Objectives & Baseline Rating</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">4. {isPersonal ? "Focus Target Objectives & Baseline Rating" : "Therapy Target Objectives & Baseline Rating"}</span>
                     
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                       <div className="space-y-1 sm:col-span-3">
-                        <label className="font-semibold text-slate-700">Therapy Objectives & Treatment Goals *</label>
+                        <label className="font-semibold text-slate-700">{isPersonal ? "Personal Objectives & Growth Goals *" : "Therapy Objectives & Treatment Goals *"}</label>
                         <input
                           type="text"
                           required
@@ -1773,11 +2556,11 @@ Generated securely on ClientFlow web server.
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                   <div>
                     <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                      <Calendar className="text-slate-700 w-5 h-5" />
-                      <span>Today's Action Review Scheduler</span>
+                       <Calendar className="text-slate-700 w-5 h-5" />
+                       <span>{isPersonal ? "My Daily Flow & Action Scheduler" : "Today's Action Review Scheduler"}</span>
                     </h2>
                     <p className="text-xs text-slate-500">
-                      View clinical schedule for June 15-16, 2026. Review and prepare Pre-Session briefs in real-time.
+                      {isPersonal ? "View hourly tracker tasks and custom AI schedule helper suggestions." : "View clinical schedule for June 15-16, 2026. Review and prepare Pre-Session briefs in real-time."}
                     </p>
                   </div>
 
@@ -1792,13 +2575,13 @@ Generated securely on ClientFlow web server.
                           ? 'bg-rose-50 text-rose-800 border border-rose-200'
                           : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 animate-pulse'
                       }`}
-                      title="Enables a desktop chime notification 15 minutes before the session starts"
+                      title={isPersonal ? "Enables a desktop chime notification 15 minutes before the reflection block starts" : "Enables a desktop chime notification 15 minutes before the session starts"}
                     >
                       <Volume2 className="w-4 h-4 text-indigo-650 shrink-0" />
                       <span>
                         {notificationPermission === 'granted' ? 'Alerts Mode Active' :
                          notificationPermission === 'denied' ? 'Alerts Blocked (Unlock)' :
-                         'Allow Session Alerts'}
+                         isPersonal ? 'Allow Day Planner Alerts' : 'Allow Session Alerts'}
                       </span>
                     </button>
 
@@ -1807,7 +2590,7 @@ Generated securely on ClientFlow web server.
                       className="bg-slate-950 text-white text-xs font-semibold py-2 px-3.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-1.5 self-start"
                     >
                       <Plus className="w-4 h-4" />
-                      <span>Schedule Appt Block</span>
+                      <span>{isPersonal ? "Schedule Reflection Slot" : "Schedule Appt Block"}</span>
                     </button>
                   </div>
                 </div>
@@ -1816,13 +2599,13 @@ Generated securely on ClientFlow web server.
                 {isScheduling && (
                   <form onSubmit={handleScheduleEvent} className="bg-slate-50 border border-slate-200 p-4 rounded-xl mb-4 space-y-3.5 animate-fadeIn">
                     <div className="flex justify-between items-center border-b border-slate-200 pb-1.5 text-xs font-bold text-slate-800 uppercase tracking-widest">
-                      <span>Schedule Upcoming Slot Context</span>
+                      <span>{isPersonal ? "Schedule Upcoming Reflection Segment" : "Schedule Upcoming Slot Context"}</span>
                       <button type="button" onClick={() => setIsScheduling(false)} className="text-slate-400 hover:text-slate-600">✕</button>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                       <div className="space-y-1 sm:col-span-2">
-                        <label className="text-[11px] font-semibold text-slate-600">Therapy Client Selection</label>
+                        <label className="text-[11px] font-semibold text-slate-600">{isPersonal ? "Personal Topic Selection" : "Therapy Client Selection"}</label>
                         <select
                           value={scheduleForm.clientId}
                           onChange={(e) => setScheduleForm({...scheduleForm, clientId: e.target.value})}
@@ -1837,15 +2620,15 @@ Generated securely on ClientFlow web server.
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-600">Modality Platform</label>
+                        <label className="text-[11px] font-semibold text-slate-600">{isPersonal ? "Focus Priority" : "Modality Platform"}</label>
                         <select
                           value={scheduleForm.modality}
                           onChange={(e) => setScheduleForm({...scheduleForm, modality: e.target.value as any})}
                           className="w-full text-xs p-2 bg-white border border-slate-250 rounded-md focus:outline-none"
                         >
-                          <option value="Video">Video Session</option>
-                          <option value="In-person">In-person Visit</option>
-                          <option value="Phone">Telephone Check</option>
+                          <option value="Video">{isPersonal ? "Deep Solitude" : "Video Session"}</option>
+                          <option value="In-person">{isPersonal ? "Physical Crafting" : "In-person Visit"}</option>
+                          <option value="Phone">{isPersonal ? "Quick Reflection" : "Telephone Check"}</option>
                         </select>
                       </div>
 
@@ -1894,7 +2677,7 @@ Generated securely on ClientFlow web server.
                         type="submit"
                         className="py-1 px-3 bg-slate-900 text-white rounded text-xs font-bold hover:bg-slate-800"
                       >
-                        Save New Appointment
+                        {isPersonal ? "Save Reflection Block" : "Save New Appointment"}
                       </button>
                     </div>
                   </form>
@@ -1905,9 +2688,11 @@ Generated securely on ClientFlow web server.
                   {calendar.length === 0 ? (
                     <div className="text-center py-10 bg-slate-50 border border-slate-150 rounded-xl">
                       <Calendar className="w-8 h-8 text-slate-300 mx-auto" />
-                      <p className="text-xs font-bold text-slate-700 mt-2">No Appointments Scheduled Today</p>
+                      <p className="text-xs font-bold text-slate-700 mt-2">{isPersonal ? "No Reflections Scheduled Today" : "No Appointments Scheduled Today"}</p>
                       <p className="text-[10px] text-slate-450 mt-1 max-w-xs mx-auto">
-                        Your schedule is currently clear. Press 'Schedule Appt Block' above to set custom clinical sessions.
+                        {isPersonal 
+                          ? "Your schedule is currently clear. Press 'Schedule Reflection Slot' above to establish blocks." 
+                          : "Your schedule is currently clear. Press 'Schedule Appt Block' above to set custom clinical sessions."}
                       </p>
                     </div>
                   ) : (
@@ -1968,10 +2753,10 @@ Generated securely on ClientFlow web server.
                                       icon: matchedClip.avatar
                                     });
                                   } else {
-                                    alert(`Desktop notification permission status is "${Notification.permission}". Please click "Allow Session Alerts" first. \n\nSimulated Popup:\n"Upcoming session starting in 15 minutes with ${matchedClip.name} on ${ev.modality} modality."`);
+                                    triggerToast('Notification Permission Required', `Desktop permission is currently "${Notification.permission}". Simulated Alert: Upcoming session with ${isPrivacyMode ? matchedClip.clinicalId : matchedClip.name} in 15 mins.`, 'warning');
                                   }
                                 } else {
-                                  alert(`Simulated Popup:\n"Upcoming session starting in 15 minutes with ${matchedClip.name} on ${ev.modality} modality."`);
+                                  triggerToast('Simulated Upcoming Session Alarm', `Upcoming session with ${isPrivacyMode ? matchedClip.clinicalId : matchedClip.name} starts in 15 minutes!`, 'info');
                                 }
                               }}
                               className="bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 px-3 rounded-xl text-xs font-semibold flex items-center gap-1"
@@ -2135,7 +2920,7 @@ Generated securely on ClientFlow web server.
                           <button
                             onClick={() => {
                               navigator.clipboard.writeText(JSON.stringify(activeAIPrepBrief, null, 2));
-                              alert("Pre-Session Brief copied to clipboard successfully!");
+                              triggerToast("Clipboard Synced", "Pre-Session Brief copied to clipboard successfully!");
                             }}
                             className="bg-slate-900 hover:bg-slate-800 text-white font-bold py-1.5 px-3 rounded-lg"
                           >
@@ -2169,17 +2954,17 @@ Generated securely on ClientFlow web server.
             <div className="space-y-6">
               
               {/* Profile master cards listing */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs bento-card">
                 
                 {/* Search & Tag Ribbon filter bar */}
                 <div className="flex flex-col sm:flex-row gap-4 items-center justify-between mb-6">
                   <div>
                     <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
                       <Users className="text-slate-700 w-5 h-5" />
-                      <span>Smart Practice Caseload Master</span>
+                      <span>{isPersonal ? "Smart Diary & Life Folders" : "Smart Practice Caseload Master"}</span>
                     </h2>
                     <p className="text-xs text-slate-500">
-                      Onboard, manage files, trace session logs, and run diagnostics.
+                      {isPersonal ? "Reflect on journals, manage active media pins, and track personal goals." : "Onboard clients, manage files... (rest remains)"}
                     </p>
                   </div>
 
@@ -2189,7 +2974,7 @@ Generated securely on ClientFlow web server.
                       type="text"
                       value={clientSearch}
                       onChange={(e) => setClientSearch(e.target.value)}
-                      placeholder="Search clients, goals, tags..."
+                      placeholder={isPersonal ? "Search diaries, goals, tags..." : "Search clients, goals, tags..."}
                       className="w-full text-xs pl-9 pr-3 py-2 bg-slate-50 border border-slate-205 rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:bg-white"
                     />
                   </div>
@@ -2224,9 +3009,11 @@ Generated securely on ClientFlow web server.
                         className="col-span-full text-center py-16 bg-slate-50 border border-slate-150 rounded-2xl p-6"
                       >
                         <UserCheck className="w-10 h-10 text-slate-350 mx-auto mb-2" />
-                        <h4 className="text-sm font-bold text-slate-700">No Clinical Profiles Registered</h4>
+                        <h4 className="text-sm font-bold text-slate-700">{isPersonal ? "No Personal Diaries Registered" : "No Clinical Profiles Registered"}</h4>
                         <p className="text-xs text-slate-450 mt-1.5 max-w-sm mx-auto leading-normal">
-                          ClientFlow workspace is optimized for clean real data. Click "Register New Case" or toggle "Real Practice Mode (Load Demo Data)" to populate test records.
+                          {isPersonal 
+                            ? "Your ClientFlow storage is active and ready. Click \"Add New Diary Segment\" or load the Personal Demo in onboarding to view pre-populated archives."
+                            : "ClientFlow workspace is optimized for clean real data. Click \"Register New Case\" or load the Practitioner Demo in onboarding to view caseload records."}
                         </p>
                       </motion.div>
                     ) : (
@@ -2253,7 +3040,7 @@ Generated securely on ClientFlow web server.
                             <div className="space-y-2">
                               <div className="flex items-center gap-3">
                                 {/* Privacy Mode conditional avatar */}
-                                {isPrivacyMode ? (
+                                {(isPrivacyMode && privacyMaskNames) ? (
                                   <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center font-bold text-emerald-400 font-mono text-xs border border-slate-700 shrink-0">
                                     {client.clinicalId.slice(-3)}
                                   </div>
@@ -2269,7 +3056,7 @@ Generated securely on ClientFlow web server.
                                 <div>
                                   <div className="flex items-center gap-2">
                                     <h3 className="text-sm font-bold tracking-tight">
-                                      {isPrivacyMode ? client.clinicalId : client.name}
+                                      {(isPrivacyMode && privacyMaskNames) ? client.clinicalId : client.name}
                                     </h3>
                                     <span className="text-[10px] bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold uppercase">
                                       {client.modality}
@@ -2281,11 +3068,29 @@ Generated securely on ClientFlow web server.
                                 </div>
                               </div>
 
-                              <div className="text-xs">
+                              <div className="text-xs transition-all duration-300">
                                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">Therapeutic Target</span>
-                                <p className="italic leading-normal">
-                                  "{client.goals.slice(0, 95)}..."
-                                </p>
+                                <div 
+                                  className="relative group/caseload-goal"
+                                  style={{
+                                    filter: (isPrivacyMode && privacyBlurNotes) ? 'blur(4.5px)' : 'none',
+                                    transition: 'filter 0.3s ease'
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    if (isPrivacyMode && privacyBlurNotes && privacyHoverReveal) {
+                                      e.currentTarget.style.filter = 'none';
+                                    }
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    if (isPrivacyMode && privacyBlurNotes) {
+                                      e.currentTarget.style.filter = 'blur(4.5px)';
+                                    }
+                                  }}
+                                >
+                                  <p className="italic leading-normal">
+                                    "{client.goals.slice(0, 95)}..."
+                                  </p>
+                                </div>
                               </div>
                             </div>
 
@@ -2470,13 +3275,23 @@ Generated securely on ClientFlow web server.
                     <div className="bg-slate-900 text-slate-150 p-4 rounded-xl border border-slate-800 space-y-3">
                       <div className="flex justify-between items-center">
                         <span className="flex items-center gap-1.5 text-xs text-emerald-400 font-mono">
-                          <Mic className={`w-4 h-4 ${isRecording ? 'text-red-500 animate-pulse' : ''}`} />
+                          <Mic className={`w-4 h-4 ${(isRecording && !isRecordingPaused) ? 'text-red-500 animate-pulse' : isRecording ? 'text-amber-500' : ''}`} />
                           <span>Voice Note Dictation transcription module</span>
                         </span>
 
                         <button
                           type="button"
-                          onClick={() => setIsRecording(!isRecording)}
+                          onClick={() => {
+                            if (isRecording) {
+                              setIsRecording(false);
+                            } else {
+                              setRecordingProgress(0);
+                              setRecordingSeconds(0);
+                              setIsRecordingPaused(false);
+                              setIsRecording(true);
+                              setShowResetConfirm(false);
+                            }
+                          }}
                           className={`px-3 py-1 text-[10px] rounded font-bold uppercase transition ${
                             isRecording 
                               ? 'bg-rose-500 hover:bg-rose-600 text-white' 
@@ -2488,15 +3303,145 @@ Generated securely on ClientFlow web server.
                       </div>
 
                       {isRecording && (
+                        <div id="session-recording-timer" className={`flex items-center justify-between p-3 rounded-xl border transition-all duration-300 ${
+                          isRecordingPaused 
+                            ? 'bg-amber-950/40 border-amber-500/30' 
+                            : 'bg-slate-950/80 border-red-500/30'
+                        }`}>
+                          <div className="flex items-center gap-2.5">
+                            <span className="relative flex h-2.5 w-2.5">
+                              {!isRecordingPaused && (
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                              )}
+                              <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${isRecordingPaused ? 'bg-amber-500' : 'bg-red-500'}`}></span>
+                            </span>
+                            <span className={`text-[11px] font-bold uppercase tracking-wider font-mono ${isRecordingPaused ? 'text-amber-400' : 'text-red-500'}`}>
+                              Clinical Dictation {isRecordingPaused ? 'Session Timer (PAUSED):' : 'Session Timer:'}
+                            </span>
+                          </div>
+                          
+                          <div className="flex items-center gap-3">
+                            <span className={`text-sm font-extrabold font-mono px-2.5 py-1 rounded-lg border leading-none flex items-center justify-center gap-0.5 ${
+                              isRecordingPaused 
+                                ? 'text-amber-400 bg-amber-950/65 border-amber-900' 
+                                : 'text-red-400 bg-red-950/40 border-red-900 px-[10px] py-[4px]'
+                            }`}>
+                              {formatMMSSTime(recordingSeconds).split('').map((char, index) => {
+                                if (char === ':') {
+                                  return (
+                                    <span key={`colon-${index}`} className="mx-0.5 select-none opacity-80">
+                                      :
+                                    </span>
+                                  );
+                                }
+                                return (
+                                  <span
+                                    key={`digit-container-${index}`}
+                                    className="inline-flex relative overflow-hidden h-4 w-[9px] items-center justify-center"
+                                  >
+                                    <AnimatePresence mode="popLayout">
+                                      <motion.span
+                                        key={`char-${index}-${char}`}
+                                        initial={{ y: 8, opacity: 0 }}
+                                        animate={{ y: 0, opacity: 1 }}
+                                        exit={{ y: -8, opacity: 0 }}
+                                        transition={{ type: "spring", stiffness: 350, damping: 25 }}
+                                        className="absolute font-mono inline-block"
+                                      >
+                                        {char}
+                                      </motion.span>
+                                    </AnimatePresence>
+                                  </span>
+                                );
+                              })}
+                            </span>
+
+                            <div className="border-l border-slate-800 pl-3 flex items-center gap-2">
+                              {!showResetConfirm ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsRecordingPaused(!isRecordingPaused)}
+                                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[10px] font-bold uppercase transition ${
+                                      isRecordingPaused 
+                                        ? 'bg-amber-550 hover:bg-amber-450 text-slate-950' 
+                                        : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-750'
+                                    }`}
+                                    title={isRecordingPaused ? "Resume Recording Clock" : "Pause Recording Clock"}
+                                  >
+                                    {isRecordingPaused ? (
+                                      <>
+                                        <Play className="w-3 h-3 text-slate-950 shrink-0" />
+                                        <span>Resume</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Pause className="w-3 h-3 text-slate-300 shrink-0" />
+                                        <span>Pause</span>
+                                      </>
+                                    )}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowResetConfirm(true)}
+                                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[10px] font-bold uppercase transition bg-slate-800 hover:bg-red-950/80 text-rose-400 hover:text-rose-300 border border-slate-750 hover:border-red-900/50"
+                                    title="Discard timer & dictation"
+                                  >
+                                    <RotateCcw className="w-3 h-3 shrink-0" />
+                                    <span>Reset</span>
+                                  </button>
+                                </>
+                              ) : (
+                                <div className="flex items-center gap-1.5 animate-in fade-in zoom-in-95 duration-150">
+                                  <span className="text-[9px] font-bold text-rose-400 uppercase tracking-tight select-none mr-0.5">
+                                    Discard?
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      wasRecordingRef.current = false;
+                                      setIsRecording(false);
+                                      setIsRecordingPaused(false);
+                                      setRecordingProgress(0);
+                                      setRecordingSeconds(0);
+                                      setShowResetConfirm(false);
+                                    }}
+                                    className="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold text-[9px] uppercase transition"
+                                    title="Confirm Discard"
+                                  >
+                                    Yes
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowResetConfirm(false)}
+                                    className="px-2 py-1 rounded bg-slate-805 hover:bg-slate-700 text-slate-300 font-bold text-[9px] uppercase transition border border-slate-700"
+                                    title="Cancel"
+                                  >
+                                    No
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {isRecording && (
                         <div className="space-y-1.5 font-mono text-[10px] text-slate-350">
                           <div className="flex items-center justify-between text-slate-100">
-                            <span>Transcribing Speech...</span>
-                            <span>{recordingProgress}% done</span>
+                             <span>{isRecordingPaused ? 'Transcription Paused...' : 'Transcribing Speech...'}</span>
+                             <span>{recordingProgress}% done</span>
                           </div>
                           <div className="w-full bg-slate-800 rounded-full h-1 overflow-hidden">
-                            <div className="bg-emerald-400 h-1 transition-all duration-300" style={{ width: `${recordingProgress}%` }} />
+                            <div className={`h-1 transition-all duration-300 ${isRecordingPaused ? 'bg-amber-450' : 'bg-emerald-400'}`} style={{ width: `${recordingProgress}%` }} />
                           </div>
-                          <p className="italic text-slate-400">"Simulating speech metrics listening loop aligned with clinical terminology..."</p>
+                          <p className="italic text-slate-400">
+                            {isRecordingPaused 
+                              ? '"Practice audio feed suspended - click Resume to continue dictionary stream"'
+                              : '"Simulating speech metrics listening loop aligned with clinical terminology..."'
+                            }
+                          </p>
                         </div>
                       )}
                     </div>
@@ -2518,12 +3463,12 @@ Generated securely on ClientFlow web server.
 
                     {/* Textnotes markdown box list */}
                     <div className="space-y-1">
-                      <label className="text-[11px] font-bold uppercase tracking-wider block">Clinical Notes / Markdown Narrative</label>
+                      <label className="text-[11px] font-bold uppercase tracking-wider block">{isPersonal ? "Personal Reflection Notes / Markdown Narrative" : "Clinical Notes / Markdown Narrative"}</label>
                       <textarea
                         required
                         value={sessionForm.notes}
                         onChange={(e) => setSessionForm({...sessionForm, notes: e.target.value})}
-                        placeholder="Log clinical milestones, physical symptoms, objective review triggers, therapy outcomes..."
+                        placeholder={isPersonal ? "Reflect on personal goals, daily reminders, action items, and advice suggestions..." : "Log clinical milestones, physical symptoms, objective review triggers, therapy outcomes..."}
                         className="w-full text-xs p-3 bg-slate-50 border border-slate-205 rounded-xl focus:outline-none focus:ring-1 focus:bg-white text-slate-900"
                         rows={5}
                       />
@@ -2532,7 +3477,7 @@ Generated securely on ClientFlow web server.
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold uppercase tracking-wider block">Session tags (comma-separated)</label>
+                        <label className="text-[11px] font-bold uppercase tracking-wider block">{isPersonal ? "Diary focus tags (comma-separated)" : "Session tags (comma-separated)"}</label>
                         <input
                           type="text"
                           value={sessionForm.tagsText}
@@ -2611,7 +3556,7 @@ Generated securely on ClientFlow web server.
                   {/* Client title banner info */}
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
                     <div className="flex items-center gap-3">
-                      {isPrivacyMode ? (
+                      {(isPrivacyMode && privacyMaskNames) ? (
                         <div className="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center font-bold text-emerald-400 font-mono">
                           {selectedClient.clinicalId.slice(-3)}
                         </div>
@@ -2626,15 +3571,36 @@ Generated securely on ClientFlow web server.
                       
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="text-lg font-bold text-slate-900 tracking-tight">
-                            {isPrivacyMode ? selectedClient.clinicalId : selectedClient.name}
+                          <h3 className="text-lg font-bold text-slate-900 tracking-tight animate-fadeIn">
+                            {(isPrivacyMode && privacyMaskNames) ? selectedClient.clinicalId : selectedClient.name}
                           </h3>
                           <span className="bg-slate-900 text-white text-[10px] font-bold px-2.5 py-0.5 rounded uppercase">
                             {selectedClient.modality}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 font-semibold font-mono">
-                          Case File: {selectedClient.clinicalId} · Contact: {selectedClient.phone}
+                        <p className="text-xs text-slate-500 font-semibold font-mono flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span>Case File: {selectedClient.clinicalId}</span>
+                          <span>·</span>
+                          <span>Contact:</span>
+                          {(isPrivacyMode && privacyObfuscateContact) ? (
+                            <span 
+                              className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold select-none border border-slate-250 transition-all duration-200" 
+                              title={privacyHoverReveal ? "Hover to reveal secure phone" : "Private Fields Hidden"}
+                              onMouseEnter={(e) => {
+                                if (privacyHoverReveal) {
+                                  e.currentTarget.style.filter = 'none';
+                                  e.currentTarget.innerText = selectedClient.phone;
+                                }
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.innerText = "🚨 Redacted (Hover)";
+                              }}
+                            >
+                              🚨 Redacted (Hover)
+                            </span>
+                          ) : (
+                            <span>{selectedClient.phone}</span>
+                          )}
                         </p>
                       </div>
                     </div>
@@ -2725,7 +3691,7 @@ Generated securely on ClientFlow web server.
                           <button
                             type="button"
                             onClick={() => {
-                              alert("PDF export dispatched to practice local prints directory.");
+                              triggerToast("Print Task Handed Over", "PDF export dispatched to practice local prints directory.");
                               setIsExportingPDF(false); 
                               setExportedPdfContent(null);
                             }}
@@ -2944,9 +3910,53 @@ Generated securely on ClientFlow web server.
                           <span className="font-bold text-slate-800 uppercase tracking-wide text-[10px]">Demographics & Referral</span>
                         </div>
                         <ul className="space-y-1 text-[11px] text-slate-650 font-medium">
-                          <li><span className="text-slate-450 font-bold uppercase text-[9px]">Date of Birth:</span> {selectedClient.dob || 'Not Filled'}</li>
+                          <li>
+                            <span className="text-slate-450 font-bold uppercase text-[9px]">Date of Birth:</span>{' '}
+                            {(isPrivacyMode && privacyObfuscateContact) ? (
+                              <span 
+                                className="cursor-pointer font-mono text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1 border border-emerald-100 rounded hover:bg-emerald-100 transition-all"
+                                title={privacyHoverReveal ? "Hover to reveal secure info" : "Redacted"}
+                                onMouseEnter={(e) => {
+                                  if (privacyHoverReveal) {
+                                    e.currentTarget.innerText = selectedClient.dob || 'Not Filled';
+                                    e.currentTarget.className = "font-mono text-[10px] text-slate-700 bg-slate-100 px-1 border border-slate-200 rounded transition-all";
+                                  }
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.innerText = "🚨 Redacted (Hover)";
+                                  e.currentTarget.className = "cursor-pointer font-mono text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1 border border-emerald-100 rounded hover:bg-emerald-100 transition-all";
+                                }}
+                              >
+                                🚨 Redacted (Hover)
+                              </span>
+                            ) : (
+                              selectedClient.dob || 'Not Filled'
+                            )}
+                          </li>
                           <li><span className="text-slate-450 font-bold uppercase text-[9px]">Referral Sourced:</span> {selectedClient.referredBy || 'Direct outreach'}</li>
-                          <li><span className="text-slate-450 font-bold uppercase text-[9px]">Home Address:</span> {selectedClient.address || 'No Registered Location'}</li>
+                          <li>
+                            <span className="text-slate-450 font-bold uppercase text-[9px]">Home Address:</span>{' '}
+                            {(isPrivacyMode && privacyObfuscateContact) ? (
+                              <span 
+                                className="cursor-pointer font-mono text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1 border border-emerald-100 rounded hover:bg-emerald-100 transition-all"
+                                title={privacyHoverReveal ? "Hover to reveal secure info" : "Redacted"}
+                                onMouseEnter={(e) => {
+                                  if (privacyHoverReveal) {
+                                    e.currentTarget.innerText = selectedClient.address || 'No Registered Location';
+                                    e.currentTarget.className = "font-mono text-[10px] text-slate-700 bg-slate-100 px-1 border border-slate-200 rounded transition-all";
+                                  }
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.innerText = "🚨 Redacted (Hover)";
+                                  e.currentTarget.className = "cursor-pointer font-mono text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1 border border-emerald-100 rounded hover:bg-emerald-100 transition-all";
+                                }}
+                              >
+                                🚨 Redacted (Hover)
+                              </span>
+                            ) : (
+                              selectedClient.address || 'No Registered Location'
+                            )}
+                          </li>
                           <li><span className="text-slate-450 font-bold uppercase text-[9px]">Emergency Contact:</span> {selectedClient.emergencyContactName ? `${selectedClient.emergencyContactName} (${selectedClient.emergencyContactRelation || 'Relation'})` : 'None Listed'}</li>
                         </ul>
                       </div>
@@ -2959,7 +3969,29 @@ Generated securely on ClientFlow web server.
                         </div>
                         <ul className="space-y-1 text-[11px] text-slate-650 font-medium">
                           <li><span className="text-slate-450 font-bold uppercase text-[9px]">ICD-10 Code:</span> <span className="font-mono text-indigo-700 font-bold">{selectedClient.intakeDiagnosisCode || 'Diagnostic Pending'}</span></li>
-                          <li><span className="text-slate-450 font-bold uppercase text-[9px]">Emergency Phone:</span> {selectedClient.emergencyContactPhone || 'Not Specified'}</li>
+                          <li>
+                            <span className="text-slate-450 font-bold uppercase text-[9px]">Emergency Phone:</span>{' '}
+                            {(isPrivacyMode && privacyObfuscateContact) ? (
+                              <span 
+                                className="cursor-pointer font-mono text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1 border border-emerald-100 rounded hover:bg-emerald-100 transition-all"
+                                title={privacyHoverReveal ? "Hover to reveal secure info" : "Redacted"}
+                                onMouseEnter={(e) => {
+                                  if (privacyHoverReveal) {
+                                    e.currentTarget.innerText = selectedClient.emergencyContactPhone || 'Not Specified';
+                                    e.currentTarget.className = "font-mono text-[10px] text-slate-700 bg-slate-100 px-1 border border-slate-200 rounded transition-all";
+                                  }
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.innerText = "🚨 Redacted (Hover)";
+                                  e.currentTarget.className = "cursor-pointer font-mono text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1 border border-emerald-100 rounded hover:bg-emerald-100 transition-all";
+                                }}
+                              >
+                                🚨 Redacted (Hover)
+                              </span>
+                            ) : (
+                              selectedClient.emergencyContactPhone || 'Not Specified'
+                            )}
+                          </li>
                           <li><span className="text-slate-450 font-bold uppercase text-[9px]">Baseline Sleep Trace:</span> {selectedClient.sleepBaseline || '7'}/10 rating</li>
                         </ul>
                       </div>
@@ -2967,11 +3999,37 @@ Generated securely on ClientFlow web server.
                     </div>
 
                     {selectedClient.clinicalNotesSummary && (
-                      <div className="bg-slate-100/70 p-3.5 rounded-xl border border-slate-200 text-xs">
+                      <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100/70 p-3.5 text-xs transition-all duration-300">
                         <span className="font-bold uppercase tracking-wider text-[9px] text-slate-500 block mb-1">Confidential Intake screening narrative file</span>
-                        <p className="text-slate-650 italic leading-relaxed text-[11px]">
-                          "{selectedClient.clinicalNotesSummary}"
-                        </p>
+                        <div 
+                          className="relative"
+                          style={{
+                            filter: (isPrivacyMode && privacyBlurNotes) ? 'blur(6px)' : 'none',
+                            userSelect: (isPrivacyMode && privacyBlurNotes) ? 'none' : 'text',
+                            transition: 'filter 0.3s ease'
+                          }}
+                          onMouseEnter={(e) => {
+                            if (isPrivacyMode && privacyBlurNotes && privacyHoverReveal) {
+                              e.currentTarget.style.filter = 'none';
+                            }
+                          }}
+                          onMouseLeave={(e) => {
+                            if (isPrivacyMode && privacyBlurNotes) {
+                              e.currentTarget.style.filter = 'blur(6px)';
+                            }
+                          }}
+                        >
+                          <p className="text-slate-655 italic leading-relaxed text-[11px]">
+                            "{selectedClient.clinicalNotesSummary}"
+                          </p>
+                        </div>
+                        {isPrivacyMode && privacyBlurNotes && (
+                          <div className="absolute inset-0 bg-slate-50/10 pointer-events-none flex items-center justify-center">
+                            <span className="text-[9px] font-bold px-2 py-1 bg-slate-900/90 text-white rounded-lg uppercase tracking-wider shadow-sm select-none">
+                              {privacyHoverReveal ? 'Hover confidential section to reveal' : 'Private Screening Redacted'}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -3612,21 +4670,21 @@ Generated securely on ClientFlow web server.
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                   
                   <div className="bg-slate-50 p-4 rounded-xl border border-slate-150">
-                    <span className="text-[10px] uppercase font-bold text-slate-450 tracking-wider">Caseload size</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-450 tracking-wider">{isPersonal ? "Diary Topics Size" : "Caseload size"}</span>
                     <p className="text-2xl font-bold font-mono text-slate-800">{clients.length} Active</p>
-                    <span className="text-[10px] text-slate-500">Unrestricted clinical files authorized</span>
+                    <span className="text-[10px] text-slate-500">{isPersonal ? "Unrestricted personal entries authorized" : "Unrestricted clinical files authorized"}</span>
                   </div>
 
                   <div className="bg-slate-50 p-4 rounded-xl border border-slate-150">
-                    <span className="text-[10px] uppercase font-bold text-slate-450 tracking-wider">Therapy engagement rate</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-450 tracking-wider">{isPersonal ? "Diary Reflection Rate" : "Therapy engagement rate"}</span>
                     <p className="text-2xl font-bold font-mono text-emerald-600">88.5%</p>
-                    <span className="text-[10px] text-slate-500">Homework completion index average</span>
+                    <span className="text-[10px] text-slate-500">{isPersonal ? "Task & advice completion average" : "Homework completion index average"}</span>
                   </div>
 
                   <div className="bg-slate-50 p-4 rounded-xl border border-slate-150">
-                    <span className="text-[10px] uppercase font-bold text-slate-450 tracking-wider">Practice synchronization</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-450 tracking-wider">{isPersonal ? "Vault synchronization" : "Practice synchronization"}</span>
                     <p className="text-2xl font-bold font-mono text-indigo-700">100% Locked</p>
-                    <span className="text-[10px] text-slate-500">E2E Sync HIPAA compliance</span>
+                    <span className="text-[10px] text-slate-500">{isPersonal ? "E2E Encrypted Private storage" : "E2E Sync HIPAA compliance"}</span>
                   </div>
 
                 </div>
@@ -3635,22 +4693,129 @@ Generated securely on ClientFlow web server.
                 <div className="space-y-6">
                   
                   {/* Chart 1: Sleep metrics vs Mood indicators across clinical timeline */}
-                  <div className="bg-slate-50/50 border border-slate-20 p-4 rounded-xl">
-                    <h3 className="text-xs font-bold text-slate-800 uppercase tracking-widest mb-4">
-                      Client-wide Sleep (1-10) vs Mood Score Coordinates (Over time)
-                    </h3>
+                  <div id="analytics-chart-container" className="bg-slate-50/50 border border-slate-200 p-4 rounded-xl space-y-4">
+                    <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-2 border-b border-slate-100">
+                      <div className="space-y-1">
+                        <h3 className="text-xs font-extrabold text-slate-800 uppercase tracking-widest flex items-center gap-1.5">
+                          <TrendingUp className="w-4 h-4 text-emerald-600" />
+                          <span>Client Sleep (1-10) vs Mood Value Dynamics</span>
+                        </h3>
+                        <p className="text-[10px] text-slate-500 max-w-lg">
+                          Observe how client emotional states and sleep quality correlate with specialized therapeutic phases. Filter by clinical tags or date ranges below.
+                        </p>
+                      </div>
+                      
+                      <div className="flex flex-wrap items-center gap-2">
+                        {/* Demographic / Case Tag Dropdown Selector */}
+                        <div className="flex items-center gap-1.5 bg-white border border-slate-250 rounded-xl px-2.5 py-1 shadow-3xs">
+                          <Filter className="w-3.5 h-3.5 text-indigo-550 text-indigo-600" />
+                          <span className="text-[9.5px] font-extrabold text-slate-500 uppercase tracking-widest">Case Group:</span>
+                          <select
+                            id="chart-tag-filter"
+                            value={chartSelectedTag}
+                            onChange={(e) => setChartSelectedTag(e.target.value)}
+                            className="bg-transparent border-none text-[10px] font-bold text-slate-700 focus:outline-none cursor-pointer pr-1"
+                          >
+                            <option value="all">All Sub-Groups</option>
+                            {getAllClientTags().map((tag) => (
+                              <option key={tag} value={tag}>#{tag}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Date Range Selector */}
+                        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                          {(['all', 'week', 'month', 'year'] as const).map((range) => {
+                            const labels = { all: 'Show All', week: 'Past Week', month: 'Past Month', year: 'Past Year' };
+                            const isActive = trendDateRange === range;
+                            return (
+                              <button
+                                key={range}
+                                onClick={() => setTrendDateRange(range)}
+                                className={`px-2.5 py-1 rounded-lg text-[9px] font-extrabold transition-all active:scale-95 uppercase tracking-wider cursor-pointer ${
+                                  isActive 
+                                    ? 'bg-slate-900 text-white shadow-3xs' 
+                                    : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                              >
+                                {labels[range]}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="h-64">
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={getOverallAnalyticalTrends()}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="seq" />
-                          <YAxis />
-                          <Tooltip />
+                          <YAxis domain={[0, 10]} />
+                          <Tooltip 
+                            content={({ active, payload }) => {
+                              if (active && payload && payload.length) {
+                                const data = payload[0].payload;
+                                return (
+                                  <div className="bg-slate-900 text-white p-3 rounded-xl border border-slate-800 shadow-xl text-[10.5px] space-y-1.5 font-sans leading-normal">
+                                    <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-1">
+                                      <span className="font-extrabold text-white text-[11px]">{data.clientName}</span>
+                                      <span className="font-mono text-slate-400 text-[9.5px]">{data.date}</span>
+                                    </div>
+                                    <div className="space-y-0.5 pt-0.5">
+                                      <p className="flex items-center justify-between gap-4">
+                                        <span className="text-slate-400">Mood Code State:</span>
+                                        <span className="font-bold text-emerald-400">{data.mood}</span>
+                                      </p>
+                                      <p className="flex items-center justify-between gap-4">
+                                        <span className="text-slate-400">Sleep Quality:</span>
+                                        <span className="font-bold text-indigo-300">{data.sleep}/10</span>
+                                      </p>
+                                      <p className="flex items-center justify-between gap-4">
+                                        <span className="text-slate-400">Energy Level:</span>
+                                        <span className="font-bold text-amber-300">{data.energy}/10</span>
+                                      </p>
+                                      <p className="flex items-center justify-between gap-4 border-t border-white/5 pt-1 mt-1 text-[9.5px]">
+                                        <span className="text-slate-400">Therapeutic Phase:</span>
+                                        <span className="font-extrabold text-teal-400 uppercase tracking-widest">{data.phase} (S#{data.clientSeqIdx})</span>
+                                      </p>
+                                    </div>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            }}
+                          />
                           <Legend />
-                          <Line type="monotone" dataKey="sleep" stroke="#4f46e5" activeDot={{ r: 8 }} name="Sleep Rating (1-10)" strokeWidth={2} />
-                          <Line type="monotone" dataKey="moodValue" stroke="#10b981" name="Mood Code Weight" strokeWidth={2} />
+                          <Line type="monotone" dataKey="sleep" stroke="#4f46e5" activeDot={{ r: 8 }} name="Sleep Rating (1-10)" strokeWidth={2.5} />
+                          <Line type="monotone" dataKey="moodValue" stroke="#10b981" name="Mood Code Weight (1-10)" strokeWidth={2.5} />
                         </LineChart>
                       </ResponsiveContainer>
+                    </div>
+
+                    {/* Therapeutic Phase Correlation Explanation Legend */}
+                    <div className="mt-4 pt-3 border-t border-slate-200/85 grid grid-cols-1 md:grid-cols-3 gap-3 text-[10.5px]">
+                      <div className="flex items-start gap-2 bg-white/70 p-2.5 rounded-xl border border-slate-150">
+                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 mt-1 flex-shrink-0" />
+                        <div className="space-y-0.5">
+                          <span className="font-bold text-slate-800 uppercase tracking-wide">Assessment Phase <span className="text-[9.5px] font-mono text-indigo-600">(S#1-3)</span></span>
+                          <p className="text-slate-500 leading-tight">Focus on therapeutic alliance, comprehensive clinical intakes, and establishing baseline symptomatic sleep indices.</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2 bg-white/70 p-2.5 rounded-xl border border-slate-150">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 mt-1 flex-shrink-0" />
+                        <div className="space-y-0.5">
+                          <span className="font-bold text-slate-800 uppercase tracking-wide">Active Intervention <span className="text-[9.5px] font-mono text-emerald-600">(S#4-8)</span></span>
+                          <p className="text-slate-500 leading-tight">Application of structured CBT cognitive restructuring, ACT psychological flexibility methods, and skill practice homework.</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2 bg-white/70 p-2.5 rounded-xl border border-slate-150">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 mt-1 flex-shrink-0" />
+                        <div className="space-y-0.5">
+                          <span className="font-bold text-slate-800 uppercase tracking-wide">Maintenance & Recovery <span className="text-[9.5px] font-mono text-amber-600">(S#9+)</span></span>
+                          <p className="text-slate-500 leading-tight font-sans">Self-management strategies, autonomous coping, relapse prevention modeling, and gradual clinical discharge protocols.</p>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -3706,9 +4871,46 @@ Generated securely on ClientFlow web server.
               </div>
 
               {/* Practice Mood Trends Calendar */}
-              <MoodTrendsCalendar clients={clients} isPrivacyMode={isPrivacyMode} />
+              <MoodTrendsCalendar 
+                clients={clients} 
+                isPrivacyMode={isPrivacyMode} 
+                isPersonal={isPersonal} 
+                setClients={setClients} 
+              />
 
             </div>
+          )}
+
+          {/* CHANNEL 4: PERSONAL REFLECTION JOURNAL & PRACTITIONER REFRESH FILES */}
+          {currentView === 'personalDocs' && (
+            <PersonalDocsPanel 
+              isPrivacyMode={isPrivacyMode} 
+              privacyBlurNotes={privacyBlurNotes}
+              privacyHoverReveal={privacyHoverReveal}
+            />
+          )}
+
+          {/* CHANNEL 5: PRACTITIONER SETTINGS AND PROFILE CONFIG */}
+          {currentView === 'settings' && (
+            <SettingsPanel 
+              clients={clients}
+              profileData={profileData}
+              setProfileData={setProfileData}
+              isPrivacyMode={isPrivacyMode}
+              setIsPrivacyMode={setIsPrivacyMode}
+              privacyMaskNames={privacyMaskNames}
+              setPrivacyMaskNames={setPrivacyMaskNames}
+              privacyBlurNotes={privacyBlurNotes}
+              setPrivacyBlurNotes={setPrivacyBlurNotes}
+              privacyObfuscateContact={privacyObfuscateContact}
+              setPrivacyObfuscateContact={setPrivacyObfuscateContact}
+              privacyHoverReveal={privacyHoverReveal}
+              setPrivacyHoverReveal={setPrivacyHoverReveal}
+              privacyPanicMode={privacyPanicMode}
+              setPrivacyPanicMode={setPrivacyPanicMode}
+              isDarkMode={isDarkMode}
+              toggleDarkMode={toggleDarkMode}
+            />
           )}
 
         </div>
@@ -3716,7 +4918,7 @@ Generated securely on ClientFlow web server.
       </main>
 
       {/* 🔮 Deep-seated Professional Margin Footer */}
-      <footer className="bg-slate-950 text-slate-500 py-6 px-6 text-center text-xs border-t border-slate-900 mt-12">
+      <footer className="bg-slate-950 text-slate-500 py-6 px-6 text-center text-xs border-t border-slate-900 mt-12 mb-20 lg:mb-0">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-left leading-normal max-w-xs sm:max-w-none">
             ClientFlow is a secure offline-first application created by 
@@ -3733,6 +4935,155 @@ Generated securely on ClientFlow web server.
           </div>
         </div>
       </footer>
+
+      {/* 📱 Tactile Bottom Sticky Tab Navigation for Mobile & Tablet screens */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/85 shadow-[0_-5px_30px_rgba(0,0,0,0.08)] px-2 py-2.5 flex items-center justify-around pb-safe">
+        <button
+          onClick={() => { setCurrentView('dashboard'); setSelectedClient(null); }}
+          className={`flex flex-col items-center gap-1 py-1 px-2.5 transition-all text-center focus:outline-none ${
+            currentView === 'dashboard' ? 'text-emerald-600 scale-105' : 'text-slate-500 hover:text-slate-800'
+          }`}
+          title={scheduleTerm}
+          type="button"
+        >
+          <LayoutDashboard className={`w-5 h-5 ${currentView === 'dashboard' ? 'stroke-[2.5px]' : 'stroke-[1.8px]'}`} />
+          <span className="text-[10px] font-extrabold tracking-tight">{isPersonal ? 'Planner' : 'Schedule'}</span>
+        </button>
+
+        <button
+          onClick={() => { setCurrentView('clients'); }}
+          className={`flex flex-col items-center gap-1 py-1 px-2.5 transition-all text-center relative focus:outline-none ${
+            currentView === 'clients' ? 'text-blue-600 scale-105' : 'text-slate-500 hover:text-slate-800'
+          }`}
+          title={caseloadTerm}
+          type="button"
+        >
+          <Users className={`w-5 h-5 ${currentView === 'clients' ? 'stroke-[2.5px]' : 'stroke-[1.8px]'}`} />
+          <span className="text-[10px] font-extrabold tracking-tight">{isPersonal ? 'Diaries' : 'Caseload'}</span>
+          {clients.filter(c => c.status === 'Active').length > 0 && (
+            <span className="absolute top-0 ml-4 bg-emerald-500 text-slate-950 font-bold h-4 min-w-[16px] px-1 rounded-full text-[9px] flex items-center justify-center border border-white">
+              {clients.filter(c => c.status === 'Active').length}
+            </span>
+          )}
+        </button>
+
+        <button
+          onClick={() => { setCurrentView('analytics'); setSelectedClient(null); }}
+          className={`flex flex-col items-center gap-1 py-1 px-2.5 transition-all text-center focus:outline-none ${
+            currentView === 'analytics' ? 'text-indigo-600 scale-105' : 'text-slate-500 hover:text-slate-800'
+          }`}
+          title={practiceTerm}
+          type="button"
+        >
+          <TrendingUp className={`w-5 h-5 ${currentView === 'analytics' ? 'stroke-[2.5px]' : 'stroke-[1.8px]'}`} />
+          <span className="text-[10px] font-extrabold tracking-tight">{isPersonal ? 'Insights' : 'Insights'}</span>
+        </button>
+
+        <button
+          onClick={() => { setCurrentView('personalDocs'); setSelectedClient(null); }}
+          className={`flex flex-col items-center gap-1 py-1 px-2.5 transition-all text-center focus:outline-none ${
+            currentView === 'personalDocs' ? 'text-emerald-600 scale-105' : 'text-slate-500 hover:text-slate-800'
+          }`}
+          title="Journal"
+          type="button"
+        >
+          <BookOpen className={`w-5 h-5 ${currentView === 'personalDocs' ? 'stroke-[2.5px]' : 'stroke-[1.8px]'}`} />
+          <span className="text-[10px] font-extrabold tracking-tight">Journal</span>
+        </button>
+
+        <button
+          onClick={() => { setCurrentView('settings'); setSelectedClient(null); }}
+          className={`flex flex-col items-center gap-1 py-1 px-2.5 transition-all text-center focus:outline-none ${
+            currentView === 'settings' ? 'text-slate-800 scale-105' : 'text-slate-500 hover:text-slate-800'
+          }`}
+          title="Settings & Profile"
+          type="button"
+        >
+          <Settings className={`w-5 h-5 ${currentView === 'settings' ? 'stroke-[2.5px]' : 'stroke-[1.8px]'}`} />
+          <span className="text-[10px] font-extrabold tracking-tight">Settings</span>
+        </button>
+      </nav>
+
+      {/* Global WIPING sandbox confirm dialog to bypass iframe confirm limitations */}
+      <AnimatePresence>
+        {showWipeSandboxConfirm && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 z-55 text-left"
+            id="wipe-sandbox-modal-overlay"
+          >
+            <motion.div 
+              initial={{ scale: 0.95, y: 15 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 15 }}
+              className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 w-full max-w-sm shadow-2xl relative text-left"
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="bg-amber-100 dark:bg-amber-500/10 text-amber-600 p-2.5 rounded-xl">
+                  <ShieldAlert className="w-5 h-5 text-amber-500" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-slate-900 dark:text-white text-sm">Wipe Clinical Sandbox?</h4>
+                  <p className="text-[10.5px] text-slate-400 mt-0.5 font-medium">Clear demo records & practice caseload.</p>
+                </div>
+              </div>
+
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
+                Are you sure you want to remove all clinical sample sandbox clients and schedule records? This converts ClientFlow to a clean, empty state for real data.
+              </p>
+
+              <div className="flex gap-2 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowWipeSandboxConfirm(false)}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmClearToRealData}
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl transition cursor-pointer"
+                >
+                  Yes, Wipe Sandbox
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Persistent global HIPAA notifications inside sandbox iframe block boundaries */}
+      <AnimatePresence>
+        {activeToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 25, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="fixed bottom-24 right-6 left-6 sm:left-auto sm:w-80 z-55 bg-slate-900/95 dark:bg-[#0b0f19]/95 backdrop-blur-md border border-slate-700 dark:border-slate-800 text-white p-4 rounded-2xl shadow-2xl flex items-start gap-3 text-xs"
+            id="global-session-toast"
+          >
+            <div className={`p-1.5 rounded-lg shrink-0 ${
+              activeToast.type === 'warning' ? 'bg-amber-500 text-slate-950' :
+              activeToast.type === 'info' ? 'bg-blue-500 text-white' : 'bg-emerald-500 text-slate-950'
+            }`}>
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div className="flex-1 text-left">
+              <p className="font-bold text-slate-100">{activeToast.title}</p>
+              <p className="text-slate-400 text-[10.5px] mt-0.5 leading-relaxed">{activeToast.description}</p>
+            </div>
+            <button 
+              onClick={() => setActiveToast(null)}
+              className="text-slate-500 hover:text-slate-300 transition text-[10px] uppercase font-bold shrink-0"
+            >
+              ✕
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
     </div>
   );

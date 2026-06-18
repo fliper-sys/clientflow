@@ -21,6 +21,8 @@ import { ClientProfile, SessionLog } from '../types';
 interface MoodTrendsCalendarProps {
   clients: ClientProfile[];
   isPrivacyMode: boolean;
+  isPersonal?: boolean;
+  setClients?: React.Dispatch<React.SetStateAction<ClientProfile[]>>;
 }
 
 interface EnrichedSessionLog extends SessionLog {
@@ -29,11 +31,87 @@ interface EnrichedSessionLog extends SessionLog {
   clientModality: string;
 }
 
-export default function MoodTrendsCalendar({ clients, isPrivacyMode }: MoodTrendsCalendarProps) {
+export default function MoodTrendsCalendar({ 
+  clients, 
+  isPrivacyMode,
+  isPersonal = false,
+  setClients 
+}: MoodTrendsCalendarProps) {
   // Navigation states
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date(2026, 5, 1)); // Default June 2026
   const [selectedClientId, setSelectedClientId] = useState<string>('all');
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
+
+  // Quick Mood Log states
+  const [quickLogTargetId, setQuickLogTargetId] = useState<string>('');
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  
+  // Interactive granular mood entry states
+  const [moodToLog, setMoodToLog] = useState<string | null>(null);
+  const [moodNoteInput, setMoodNoteInput] = useState<string>('');
+
+  const getLocalDateString = () => {
+    const d = new Date();
+    const tzOffset = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - tzOffset).toISOString().split('T')[0];
+  };
+
+  const activeTargetId = selectedClientId !== 'all' ? selectedClientId : (quickLogTargetId || (clients[0]?.id || ''));
+
+  const confirmQuickLogMoodWithNote = () => {
+    if (!setClients || !moodToLog) return;
+    const targetId = activeTargetId;
+    if (!targetId) return;
+
+    const todayDateStr = getLocalDateString();
+    
+    // Get custom typed or default text note
+    const userNote = moodNoteInput.trim();
+    const cleanNote = userNote || (isPersonal 
+      ? `Logged custom daily vibe level. Mood is ${moodToLog}.` 
+      : `Primary quick clinical mood logging: daily checked ${moodToLog}`);
+
+    // Create daily record
+    const newLog: SessionLog = {
+      id: `log-quick-${Date.now()}`,
+      clientId: targetId,
+      date: todayDateStr,
+      durationMinutes: 30,
+      mood: moodToLog as any,
+      energyLevel: 6,
+      sleepQuality: 8,
+      tags: ['Quick Mood Log', isPersonal ? 'Personal Goal' : 'Observed Session'],
+      notes: cleanNote,
+      homeworkCompleted: true,
+    };
+
+    setClients((prevClients) =>
+      prevClients.map((c) => {
+        if (c.id === targetId) {
+          return {
+            ...c,
+            history: [newLog, ...c.history],
+          };
+        }
+        return c;
+      })
+    );
+
+    const targetClient = clients.find(c => c.id === targetId);
+    const clientDisplayName = targetClient 
+      ? (isPrivacyMode ? targetClient.clinicalId : targetClient.name)
+      : 'Topic';
+
+    setSuccessMessage(`Logged today's mood as "${moodToLog}" for ${clientDisplayName}!`);
+    
+    // Reset inputs
+    setMoodToLog(null);
+    setMoodNoteInput('');
+
+    setTimeout(() => {
+      setSuccessMessage(null);
+    }, 4500);
+  };
 
   // Collect all session histories enriched with client metadata
   const allSessions: EnrichedSessionLog[] = clients.flatMap((client) =>
@@ -132,9 +210,9 @@ export default function MoodTrendsCalendar({ clients, isPrivacyMode }: MoodTrend
   const getCellMoodMetrics = (sessions: EnrichedSessionLog[]) => {
     if (sessions.length === 0) return { bgColor: 'bg-transparent', dotColor: 'bg-slate-300', moodLabel: null };
 
-    const positiveCount = sessions.filter(s => s.mood === 'Positive').length;
-    const difficultCount = sessions.filter(s => s.mood === 'Difficult').length;
-    const neutralCount = sessions.filter(s => s.mood === 'Neutral').length;
+    const positiveCount = sessions.filter(s => s.mood === 'Positive' || s.mood === 'Productive' || s.mood === 'Calm').length;
+    const difficultCount = sessions.filter(s => s.mood === 'Difficult' || s.mood === 'Anxious' || s.mood === 'Overwhelmed').length;
+    const neutralCount = sessions.filter(s => s.mood === 'Neutral' || s.mood === 'Reflective').length;
 
     // Calculate dominant mood rule
     if (positiveCount > difficultCount && positiveCount >= neutralCount) {
@@ -164,9 +242,9 @@ export default function MoodTrendsCalendar({ clients, isPrivacyMode }: MoodTrend
     return sDate.getFullYear() === year && sDate.getMonth() === month;
   });
 
-  const monthPositiveCount = activeMonthSessions.filter(s => s.mood === 'Positive').length;
-  const monthNeutralCount = activeMonthSessions.filter(s => s.mood === 'Neutral').length;
-  const monthDifficultCount = activeMonthSessions.filter(s => s.mood === 'Difficult').length;
+  const monthPositiveCount = activeMonthSessions.filter(s => s.mood === 'Positive' || s.mood === 'Productive' || s.mood === 'Calm').length;
+  const monthNeutralCount = activeMonthSessions.filter(s => s.mood === 'Neutral' || s.mood === 'Reflective').length;
+  const monthDifficultCount = activeMonthSessions.filter(s => s.mood === 'Difficult' || s.mood === 'Anxious' || s.mood === 'Overwhelmed').length;
 
   const currentSelectedSessions = selectedDateStr ? getSessionsForDate(selectedDateStr) : [];
 
@@ -271,6 +349,182 @@ export default function MoodTrendsCalendar({ clients, isPrivacyMode }: MoodTrend
         </div>
       </div>
 
+      {/* Today's Mood Quick Log Strip */}
+      <div className="bg-slate-50 border border-slate-200/85 p-4 rounded-2xl space-y-4 shadow-3xs">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-0.5">
+            <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5 uppercase tracking-wider">
+              <Sparkles className="w-4 h-4 text-amber-500" />
+              <span>{isPersonal ? "Reflect on Today's Vibe" : "Log Today's Mood Checklist"}</span>
+            </h4>
+            <p className="text-[10px] text-slate-550 leading-normal">
+              {isPersonal 
+                ? "Select a focus diary topic first, then tap a sentiment button to log mood trends with custom context notes."
+                : "Select clinical target caseload, then tap daily sentiment to append contextual observations instantly."}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Direct selector depending on filter */}
+            {selectedClientId === 'all' ? (
+              <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1">
+                <span className="text-[10px] font-extrabold text-slate-450 uppercase tracking-widest">{isPersonal ? "Topic:" : "Caseload:"}</span>
+                <select
+                  value={activeTargetId}
+                  onChange={(e) => setQuickLogTargetId(e.target.value)}
+                  className="bg-transparent border-none text-xs font-bold text-slate-700 focus:outline-none cursor-pointer pr-1"
+                >
+                  {clients.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {isPrivacyMode ? c.clinicalId : c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 bg-indigo-50 border border-indigo-150 rounded-xl px-3 py-1 flex-shrink-0">
+                <span className="text-[9.5px] font-bold text-indigo-755 uppercase tracking-wider">
+                  Target: <strong className="font-extrabold font-mono">{isPrivacyMode ? (clients.find(c => c.id === activeTargetId)?.clinicalId) : (clients.find(c => c.id === activeTargetId)?.name)}</strong>
+                </span>
+              </div>
+            )}
+
+            {/* Granular interactive options buttons */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { value: 'Productive', label: 'Productive', icon: Sparkles, color: 'text-emerald-500', bgHover: 'hover:bg-emerald-50 hover:border-emerald-350 border-slate-200' },
+                { value: 'Calm', label: 'Calm', icon: Smile, color: 'text-teal-500', bgHover: 'hover:bg-teal-50 hover:border-teal-350 border-slate-200' },
+                { value: 'Reflective', label: 'Reflective', icon: BookOpen, color: 'text-indigo-500', bgHover: 'hover:bg-indigo-50 hover:border-indigo-350 border-slate-200' },
+                { value: 'Neutral', label: 'Neutral', icon: Meh, color: 'text-amber-500', bgHover: 'hover:bg-amber-50 hover:border-amber-350 border-slate-200' },
+                { value: 'Anxious', label: 'Anxious', icon: Activity, color: 'text-orange-500', bgHover: 'hover:bg-orange-50 hover:border-orange-350 border-slate-200' },
+                { value: 'Overwhelmed', label: 'Overwhelmed', icon: Frown, color: 'text-rose-500', bgHover: 'hover:bg-rose-50 hover:border-rose-350 border-slate-200' },
+              ].map((moodOpt) => {
+                const IconComp = moodOpt.icon;
+                return (
+                  <button
+                    key={moodOpt.value}
+                    onClick={() => {
+                      setMoodToLog(moodOpt.value);
+                      setMoodNoteInput('');
+                    }}
+                    className={`bg-white active:scale-95 transition-all text-[11px] font-bold text-slate-700 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 border shadow-3xs cursor-pointer group ${moodOpt.bgHover}`}
+                    title={`Log ${moodOpt.value}`}
+                  >
+                    <IconComp className={`w-3.5 h-3.5 ${moodOpt.color} group-hover:scale-110 transition-transform`} />
+                    <span>{moodOpt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Action toast confirmation status */}
+        <AnimatePresence>
+          {successMessage && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="bg-emerald-50 border border-emerald-150 rounded-xl px-3 py-2 text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-bounce" />
+                <span>{successMessage}</span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Interactive Modal Popup for Context Notes */}
+      <AnimatePresence>
+        {moodToLog && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              className="bg-white rounded-3xl p-6 max-w-md w-full border border-slate-200 shadow-2xl space-y-5 text-slate-800"
+            >
+              <div className="flex items-start justify-between">
+                <div className="space-y-1">
+                  <span className="text-[10px] font-bold text-indigo-650 uppercase tracking-widest font-mono bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+                    Aesthetic Diary Context
+                  </span>
+                  <h3 className="text-sm font-extrabold text-slate-800 tracking-tight flex items-center gap-1.5 mt-1">
+                    <span>Adding context for:</span>
+                    <strong className="text-slate-900 font-extrabold font-mono underline decoration-indigo-300">
+                      {isPrivacyMode 
+                        ? (clients.find(c => c.id === activeTargetId)?.clinicalId) 
+                        : (clients.find(c => c.id === activeTargetId)?.name)}
+                    </strong>
+                  </h3>
+                </div>
+                <button 
+                  onClick={() => { setMoodToLog(null); setMoodNoteInput(''); }}
+                  className="text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 w-7 h-7 rounded-full flex items-center justify-center transition cursor-pointer font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/60 flex items-center gap-3">
+                <div className={`p-2.5 rounded-xl flex-shrink-0 ${
+                  (moodToLog === 'Productive' || moodToLog === 'Calm') ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' :
+                  (moodToLog === 'Neutral' || moodToLog === 'Reflective') ? 'bg-amber-100 text-amber-800 border border-amber-200' :
+                  'bg-rose-100 text-rose-800 border border-rose-200'
+                }`}>
+                  {moodToLog === 'Productive' && <Sparkles className="w-5 h-5 text-emerald-600" />}
+                  {moodToLog === 'Calm' && <Smile className="w-5 h-5 text-teal-600" />}
+                  {moodToLog === 'Reflective' && <BookOpen className="w-5 h-5 text-indigo-600" />}
+                  {moodToLog === 'Neutral' && <Meh className="w-5 h-5 text-amber-600" />}
+                  {moodToLog === 'Anxious' && <Activity className="w-5 h-5 text-orange-600" />}
+                  {moodToLog === 'Overwhelmed' && <Frown className="w-5 h-5 text-rose-600" />}
+                </div>
+                <div>
+                  <h4 className="text-xs font-extrabold text-slate-850">Selected Mood State: {moodToLog}</h4>
+                  <p className="text-[10.5px] text-slate-500 leading-tight">
+                    This selection marks today's record as {moodToLog}. This telemetry compiles directly into the real-time outcome trends.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block">
+                  Why was this state recorded? (Brief 1-sentence note)
+                </label>
+                <textarea
+                  value={moodNoteInput}
+                  onChange={(e) => setMoodNoteInput(e.target.value)}
+                  placeholder={isPersonal 
+                    ? "e.g., Felt focused today after finishing mindfulness routines." 
+                    : "e.g., Patient showed great resilience in practice but remains slightly anxious during public activities."}
+                  rows={3}
+                  className="w-full text-xs font-semibold text-slate-800 border border-slate-250 bg-slate-50 focus:bg-white p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all placeholder:text-slate-400"
+                  autoFocus
+                />
+              </div>
+
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  onClick={() => { setMoodToLog(null); setMoodNoteInput(''); }}
+                  className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 rounded-xl active:scale-95 transition-all text-center cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmQuickLogMoodWithNote}
+                  className="flex-1 bg-slate-905 bg-slate-900 hover:bg-slate-855 text-white hover:bg-slate-800 text-xs font-bold py-2.5 rounded-xl active:scale-95 transition-all shadow-md text-center cursor-pointer"
+                >
+                  Save & Append Note
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Main Calendar Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
@@ -329,8 +583,8 @@ export default function MoodTrendsCalendar({ clients, isPrivacyMode }: MoodTrend
                       <span
                         key={sess.id}
                         className={`w-2 h-2 rounded-full ring-1 ring-white ${
-                          sess.mood === 'Positive' ? 'bg-emerald-500' :
-                          sess.mood === 'Neutral' ? 'bg-amber-500' :
+                          (sess.mood === 'Positive' || sess.mood === 'Productive' || sess.mood === 'Calm') ? 'bg-emerald-500' :
+                          (sess.mood === 'Neutral' || sess.mood === 'Reflective') ? 'bg-amber-500' :
                           'bg-rose-500'
                         }`}
                         title={`${isPrivacyMode ? sess.clientClinicalId : sess.clientName}: ${sess.mood}`}
@@ -422,13 +676,13 @@ export default function MoodTrendsCalendar({ clients, isPrivacyMode }: MoodTrend
                     </div>
                     {/* Mood Pill */}
                     <span className={`px-2 py-0.5 rounded-full font-bold text-[9px] flex items-center gap-1 ${
-                      sess.mood === 'Positive' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' :
-                      sess.mood === 'Neutral' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
+                      (sess.mood === 'Positive' || sess.mood === 'Productive' || sess.mood === 'Calm') ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' :
+                      (sess.mood === 'Neutral' || sess.mood === 'Reflective') ? 'bg-amber-100 text-amber-800 border border-amber-200' :
                       'bg-rose-100 text-rose-800 border border-rose-200'
                     }`}>
-                      {sess.mood === 'Positive' ? <Smile className="w-3 h-3 text-emerald-600" /> : 
-                       sess.mood === 'Neutral' ? <Meh className="w-3 h-3 text-amber-600" /> : 
-                       <Frown className="w-3 h-3 text-rose-600" />}
+                      {(sess.mood === 'Positive' || sess.mood === 'Productive' || sess.mood === 'Calm') ? <Smile className="w-3.5 h-3.5 text-emerald-600" /> : 
+                       (sess.mood === 'Neutral' || sess.mood === 'Reflective') ? <Meh className="w-3.5 h-3.5 text-amber-600" /> : 
+                       <Frown className="w-3.5 h-3.5 text-rose-600" />}
                       <span>{sess.mood}</span>
                     </span>
                   </div>

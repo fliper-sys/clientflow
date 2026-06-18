@@ -1,1 +1,173 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* 📱 Native Mobile/Desktop App Feeling - Hide external scroll bars cleanly */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 🕶️ Fully Immersive Interactive Dark mode Overrides */
+.dark {
+  color-scheme: dark;
+}
+
+.dark body {
+  background-color: #0b0f19 !important;
+  color: #f3f4f6 !important;
+}
+
+.dark div.min-h-screen, .dark main {
+  background-color: #0b0f19 !important;
+}
+
+.dark header {
+  background-color: #0e1322 !important;
+  border-color: #1a2238 !important;
+}
+
+.dark header h1 {
+  color: #ffffff !important;
+}
+
+/* Card & Segment Overrides */
+.dark .bg-white {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+.dark .bg-slate-50 {
+  background-color: #0b0f19 !important;
+}
+
+.dark .bg-slate-100 {
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+.dark .hover\:bg-slate-200:hover, .dark .hover\:bg-slate-100:hover {
+  background-color: #334155 !important;
+}
+
+.dark .border-slate-200, .dark .border-slate-250\/60, .dark .border-slate-150 {
+  border-color: #1e293b !important;
+}
+
+/* Text Overrides */
+.dark .text-slate-900, .dark .text-slate-800, .dark .text-slate-700 {
+  color: #f8fafc !important;
+}
+
+.dark .text-slate-650, .dark .text-slate-600, .dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+.dark .text-slate-400, .dark .text-slate-450 {
+  color: #64748b !important;
+}
+
+/* Inputs fields */
+.dark input, .dark textarea, .dark select {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #ffffff !important;
+}
+
+.dark input:focus, .dark textarea:focus, .dark select:focus {
+  border-color: #10b981 !important;
+}
+
+/* Lists and details highlights */
+.dark .bg-slate-50\/40 {
+  background-color: rgb(15, 23, 42, 0.4) !important;
+}
+
+.dark .divide-slate-100 > * + * {
+  border-color: #1e293b !important;
+}
+
+.dark .divide-slate-200 > * + * {
+  border-color: #1e293b !important;
+}
+
+/* 💮 Premium Warm cream stationery overrides for Light Mode */
+:not(.dark) body {
+  background-color: #FAF6E9 !important;
+  color: #1a1a14 !important;
+}
+
+:not(.dark) div.min-h-screen, :not(.dark) main {
+  background-color: #FAF6E9 !important;
+}
+
+:not(.dark) .bg-white {
+  background-color: #FCFAF2 !important;
+  border-color: #E6DFCF !important;
+  color: #2D2D24 !important;
+}
+
+:not(.dark) .bg-slate-50 {
+  background-color: #FAF6E9 !important;
+}
+
+:not(.dark) .bg-slate-100 {
+  background-color: #F3EFE0 !important;
+  color: #2D2D24 !important;
+}
+
+:not(.dark) .border-slate-200, :not(.dark) .border-slate-150 {
+  border-color: #E6DFCF !important;
+}
+
+:not(.dark) .text-slate-900, :not(.dark) .text-slate-800 {
+  color: #22221C !important;
+}
+
+:not(.dark) .text-slate-700, :not(.dark) .text-slate-600 {
+  color: #55554D !important;
+}
+
+:not(.dark) .text-slate-500 {
+  color: #7E7E73 !important;
+}
+
+:not(.dark) .bg-slate-50\/40 {
+  background-color: #FCFAF2 !important;
+}
+
+/* 🎨 Bento card classes for consistent chat-app/diary visual language */
+.bento-card {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:not(.dark) .bento-card {
+  border: 1.5px solid #2D2D24 !important;
+  box-shadow: 4px 4px 0px #2D2D24 !important;
+  border-radius: 20px !important;
+}
+
+.dark .bento-card {
+  border: 1.5px solid #2e354f !important;
+  box-shadow: 4px 4px 0px #1e293b !important;
+  border-radius: 20px !important;
+}
+
+/* Rounded inputs and buttons */
+input, textarea, select {
+  border-radius: 12px !important;
+}
+
+.card, .shadow-sm {
+  border-radius: 18px !important;
+}

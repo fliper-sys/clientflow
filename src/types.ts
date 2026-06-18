@@ -19,7 +19,7 @@ export interface SessionLog {
   clientId: string;
   date: string;
   durationMinutes: number;
-  mood: 'Positive' | 'Neutral' | 'Difficult';
+  mood: 'Positive' | 'Neutral' | 'Difficult' | 'Anxious' | 'Productive' | 'Reflective' | 'Calm' | 'Overwhelmed';
   energyLevel: number; // 1-10
   sleepQuality: number; // 1-10
   tags: string[];
@@ -87,3 +87,15 @@ export interface AIBrief {
   };
   suggestedFocus: string;
 }
+
+export interface PersonalDocSession {
+  id: string;
+  date: string;
+  title: string;
+  category: 'Clinical Reflection' | 'Supervision Notes' | 'Continuing Education' | 'Administrative' | 'Self-Care & Burnout';
+  durationMinutes: number;
+  moodLevel: 'Balanced' | 'Energized' | 'Fatigued' | 'Exhausted';
+  notes: string;
+  actionItems: string[];
+}
+
