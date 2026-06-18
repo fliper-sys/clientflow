@@ -1980,7 +1980,7 @@ Generated securely on ClientFlow web server.
                     <UserPlus className="text-emerald-500 w-5 h-5" />
                     <span>{isPersonal ? "Add New Personal Diary Focus" : "Onboard New Therapy Practice Client"}</span>
                   </h3>
-                  <button onClick={() => setIsAddingClient(false)} className="text-slate-400 hover:text-slate-600 p-1">
+                  <button onClick={() => setIsAddingClient(false)} className="text-slate-400 hover:text-slate-600 p-1" title="Close dialog">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -1999,6 +1999,7 @@ Generated securely on ClientFlow web server.
                           value={newClientForm.name}
                           onChange={(e) => setNewClientForm({...newClientForm, name: e.target.value})}
                           placeholder="e.g. John Doe"
+                          title="Full Name"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2008,6 +2009,7 @@ Generated securely on ClientFlow web server.
                           type="date"
                           value={newClientForm.dob}
                           onChange={(e) => setNewClientForm({...newClientForm, dob: e.target.value})}
+                          title="Date of Birth"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2016,6 +2018,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={newClientForm.modality}
                           onChange={(e) => setNewClientForm({...newClientForm, modality: e.target.value as any})}
+                          title="Primary Modality"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         >
                           <option value="CBT">{isPersonal ? "Habit & Productivity Flow (CBT)" : "CBT (Cognitive Behavioral)"}</option>
@@ -2037,6 +2040,7 @@ Generated securely on ClientFlow web server.
                           value={newClientForm.phone}
                           onChange={(e) => setNewClientForm({...newClientForm, phone: e.target.value})}
                           placeholder="+234 803 123 4567"
+                          title="Phone Contact"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2048,6 +2052,7 @@ Generated securely on ClientFlow web server.
                           value={newClientForm.email}
                           onChange={(e) => setNewClientForm({...newClientForm, email: e.target.value})}
                           placeholder="client@clientflow.com"
+                          title="Email Address"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2058,6 +2063,7 @@ Generated securely on ClientFlow web server.
                           value={newClientForm.address}
                           onChange={(e) => setNewClientForm({...newClientForm, address: e.target.value})}
                           placeholder="Plot 4, Anglo-Jos Commercial Court"
+                          title="Home Address"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2074,6 +2080,7 @@ Generated securely on ClientFlow web server.
                           type="number"
                           value={newClientForm.sessionRate}
                           onChange={(e) => setNewClientForm({...newClientForm, sessionRate: Number(e.target.value)})}
+                          title="Hourly Session Rate"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2082,6 +2089,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={newClientForm.billingMethod}
                           onChange={(e) => setNewClientForm({...newClientForm, billingMethod: e.target.value as any})}
+                          title="Billing Method"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         >
                           <option value="Self-Pay">Self-Pay (Direct)</option>
@@ -2094,6 +2102,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={newClientForm.preferredFrequency}
                           onChange={(e) => setNewClientForm({...newClientForm, preferredFrequency: e.target.value as any})}
+                          title="Standard Frequency"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         >
                           <option value="Weekly">Weekly Sessions</option>
@@ -2107,6 +2116,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={newClientForm.preferredSessionDay}
                           onChange={(e) => setNewClientForm({...newClientForm, preferredSessionDay: e.target.value})}
+                          title="Preferred Day"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         >
                           <option value="Monday">Monday</option>
@@ -2131,6 +2141,7 @@ Generated securely on ClientFlow web server.
                           value={newClientForm.referredBy}
                           onChange={(e) => setNewClientForm({...newClientForm, referredBy: e.target.value})}
                           placeholder="e.g. General Hospital Dr. Bello / Search Engine"
+                          title="Referred By"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2141,6 +2152,7 @@ Generated securely on ClientFlow web server.
                           value={newClientForm.emergencyContactName}
                           onChange={(e) => setNewClientForm({...newClientForm, emergencyContactName: e.target.value})}
                           placeholder="e.g. Mary Doe"
+                          title="Emergency Contact Name"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         />
                       </div>
@@ -2151,6 +2163,7 @@ Generated securely on ClientFlow web server.
                           value={newClientForm.emergencyContactRelation}
                           onChange={(e) => setNewClientForm({...newClientForm, emergencyContactRelation: e.target.value})}
                           placeholder="e.g. Parent / Spouse"
+                          title="Emergency Contact Relation"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         />
                       </div>
@@ -2164,6 +2177,7 @@ Generated securely on ClientFlow web server.
                           value={newClientForm.emergencyContactPhone}
                           onChange={(e) => setNewClientForm({...newClientForm, emergencyContactPhone: e.target.value})}
                           placeholder="+234 803 111 2222"
+                          title="Emergency Contact Phone"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         />
                       </div>
@@ -2193,6 +2207,7 @@ Generated securely on ClientFlow web server.
                           value={newClientForm.goals}
                           onChange={(e) => setNewClientForm({...newClientForm, goals: e.target.value})}
                           placeholder="e.g. Address chronic sleeplessness and explore boundary settings"
+                          title="Therapy Goals"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2204,6 +2219,7 @@ Generated securely on ClientFlow web server.
                           max="10"
                           value={newClientForm.sleepBaseline}
                           onChange={(e) => setNewClientForm({...newClientForm, sleepBaseline: Number(e.target.value)})}
+                          title="Baseline Sleep Quality"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         />
                       </div>
@@ -2216,6 +2232,7 @@ Generated securely on ClientFlow web server.
                         value={newClientForm.tagsText}
                         onChange={(e) => setNewClientForm({...newClientForm, tagsText: e.target.value})}
                         placeholder="e.g. Workplace, Insomnia, Grounding, Grief"
+                        title="Biographical Tags"
                         className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                       />
                     </div>
@@ -2226,6 +2243,7 @@ Generated securely on ClientFlow web server.
                         value={newClientForm.clinicalNotesSummary}
                         onChange={(e) => setNewClientForm({...newClientForm, clinicalNotesSummary: e.target.value})}
                         placeholder="Log secondary historical background, current prescriptions, medical markers, or screening checklist findings..."
+                        title="Confidential Intake Notes"
                         className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         rows={3}
                       />
@@ -2271,6 +2289,7 @@ Generated securely on ClientFlow web server.
                       setEditClientForm(null);
                     }} 
                     className="text-slate-400 hover:text-slate-600 p-1"
+                    title="Close dialog"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -2289,6 +2308,7 @@ Generated securely on ClientFlow web server.
                           required
                           value={editClientForm.name}
                           onChange={(e) => setEditClientForm({...editClientForm, name: e.target.value})}
+                          title="Full Name"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2298,6 +2318,7 @@ Generated securely on ClientFlow web server.
                           type="date"
                           value={editClientForm.dob || ''}
                           onChange={(e) => setEditClientForm({...editClientForm, dob: e.target.value})}
+                          title="Date of Birth"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2306,6 +2327,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={editClientForm.modality}
                           onChange={(e) => setEditClientForm({...editClientForm, modality: e.target.value as any})}
+                          title="Primary Modality"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         >
                           <option value="CBT">{isPersonal ? "Habit & Productivity Flow (CBT)" : "CBT (Cognitive Behavioral)"}</option>
@@ -2326,6 +2348,7 @@ Generated securely on ClientFlow web server.
                           required
                           value={editClientForm.phone}
                           onChange={(e) => setEditClientForm({...editClientForm, phone: e.target.value})}
+                          title="Phone Contact"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2336,6 +2359,7 @@ Generated securely on ClientFlow web server.
                           required
                           value={editClientForm.email}
                           onChange={(e) => setEditClientForm({...editClientForm, email: e.target.value})}
+                          title="Email Address"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2345,6 +2369,7 @@ Generated securely on ClientFlow web server.
                           type="text"
                           value={editClientForm.address || ''}
                           onChange={(e) => setEditClientForm({...editClientForm, address: e.target.value})}
+                          title="Home Address"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2361,6 +2386,7 @@ Generated securely on ClientFlow web server.
                           type="number"
                           value={editClientForm.sessionRate || ''}
                           onChange={(e) => setEditClientForm({...editClientForm, sessionRate: Number(e.target.value)})}
+                          title="Session Rate"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2369,6 +2395,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={editClientForm.billingMethod}
                           onChange={(e) => setEditClientForm({...editClientForm, billingMethod: e.target.value as any})}
+                          title="Billing Method"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         >
                           <option value="Self-Pay">Self-Pay (Direct)</option>
@@ -2381,6 +2408,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={editClientForm.preferredFrequency}
                           onChange={(e) => setEditClientForm({...editClientForm, preferredFrequency: e.target.value as any})}
+                          title="Standard Frequency"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         >
                           <option value="Weekly">Weekly Sessions</option>
@@ -2394,6 +2422,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={editClientForm.preferredSessionDay || 'Monday'}
                           onChange={(e) => setEditClientForm({...editClientForm, preferredSessionDay: e.target.value})}
+                          title="Preferred Day"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         >
                           <option value="Monday">Monday</option>
@@ -2417,6 +2446,7 @@ Generated securely on ClientFlow web server.
                           type="text"
                           value={editClientForm.referredBy || ''}
                           onChange={(e) => setEditClientForm({...editClientForm, referredBy: e.target.value})}
+                          title="Referred By"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2426,6 +2456,7 @@ Generated securely on ClientFlow web server.
                           type="text"
                           value={editClientForm.emergencyContactName || ''}
                           onChange={(e) => setEditClientForm({...editClientForm, emergencyContactName: e.target.value})}
+                          title="Emergency Contact Name"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         />
                       </div>
@@ -2435,6 +2466,7 @@ Generated securely on ClientFlow web server.
                           type="text"
                           value={editClientForm.emergencyContactRelation || ''}
                           onChange={(e) => setEditClientForm({...editClientForm, emergencyContactRelation: e.target.value})}
+                          title="Emergency Contact Relation"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         />
                       </div>
@@ -2447,6 +2479,7 @@ Generated securely on ClientFlow web server.
                           type="text"
                           value={editClientForm.emergencyContactPhone || ''}
                           onChange={(e) => setEditClientForm({...editClientForm, emergencyContactPhone: e.target.value})}
+                          title="Emergency Contact Phone"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         />
                       </div>
@@ -2456,6 +2489,7 @@ Generated securely on ClientFlow web server.
                           type="text"
                           value={editClientForm.intakeDiagnosisCode || ''}
                           onChange={(e) => setEditClientForm({...editClientForm, intakeDiagnosisCode: e.target.value})}
+                          title="ICD-10 Diagnostic Code"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2474,6 +2508,7 @@ Generated securely on ClientFlow web server.
                           required
                           value={editClientForm.goals}
                           onChange={(e) => setEditClientForm({...editClientForm, goals: e.target.value})}
+                          title="Therapy Goals"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -2485,6 +2520,7 @@ Generated securely on ClientFlow web server.
                           max="10"
                           value={editClientForm.sleepBaseline}
                           onChange={(e) => setEditClientForm({...editClientForm, sleepBaseline: Number(e.target.value)})}
+                          title="Baseline Sleep Quality"
                           className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         />
                       </div>
@@ -2495,6 +2531,7 @@ Generated securely on ClientFlow web server.
                       <select
                         value={editClientForm.status}
                         onChange={(e) => setEditClientForm({...editClientForm, status: e.target.value as any})}
+                        title="Client Case Status"
                         className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                       >
                         <option value="Active">Active Case</option>
@@ -2508,6 +2545,8 @@ Generated securely on ClientFlow web server.
                         type="text"
                         value={editClientForm.tagsText}
                         onChange={(e) => setEditClientForm({...editClientForm, tagsText: e.target.value})}
+                        title="Biographical Tags"
+                        placeholder="e.g. Workplace, Insomnia, Grounding, Grief"
                         className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                       />
                     </div>
@@ -2517,6 +2556,8 @@ Generated securely on ClientFlow web server.
                       <textarea
                         value={editClientForm.clinicalNotesSummary || ''}
                         onChange={(e) => setEditClientForm({...editClientForm, clinicalNotesSummary: e.target.value})}
+                        title="Clinical Notes"
+                        placeholder="Log secondary historical background, current prescriptions, medical markers, or screening checklist findings..."
                         className="w-full text-xs p-2.5 bg-white border border-slate-250 rounded-lg focus:outline-none"
                         rows={3}
                       />
@@ -2609,6 +2650,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={scheduleForm.clientId}
                           onChange={(e) => setScheduleForm({...scheduleForm, clientId: e.target.value})}
+                          title="Client Selection"
                           className="w-full text-xs p-2 bg-white border border-slate-250 rounded-md focus:outline-none"
                         >
                           {clients.map(c => (
@@ -2624,6 +2666,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={scheduleForm.modality}
                           onChange={(e) => setScheduleForm({...scheduleForm, modality: e.target.value as any})}
+                          title="Session Modality"
                           className="w-full text-xs p-2 bg-white border border-slate-250 rounded-md focus:outline-none"
                         >
                           <option value="Video">{isPersonal ? "Deep Solitude" : "Video Session"}</option>
@@ -2638,6 +2681,7 @@ Generated securely on ClientFlow web server.
                           type="number"
                           value={scheduleForm.durationMinutes}
                           onChange={(e) => setScheduleForm({...scheduleForm, durationMinutes: Number(e.target.value)})}
+                          title="Session Duration"
                           className="w-full text-xs p-2 bg-white border border-slate-250 rounded-md"
                         />
                       </div>
@@ -2650,6 +2694,7 @@ Generated securely on ClientFlow web server.
                           type="date"
                           value={scheduleForm.date}
                           onChange={(e) => setScheduleForm({...scheduleForm, date: e.target.value})}
+                          title="Appointment Date"
                           className="w-full text-xs p-2 bg-white border border-slate-250 rounded-md"
                         />
                       </div>
@@ -2660,6 +2705,7 @@ Generated securely on ClientFlow web server.
                           placeholder="e.g. 14:15"
                           value={scheduleForm.time}
                           onChange={(e) => setScheduleForm({...scheduleForm, time: e.target.value})}
+                          title="Start Time"
                           className="w-full text-xs p-2 bg-white border border-slate-250 rounded-md"
                         />
                       </div>
@@ -2819,6 +2865,7 @@ Generated securely on ClientFlow web server.
                     <button 
                       onClick={() => setSelectedClient(null)}
                       className="text-slate-400 hover:text-slate-600 p-1 bg-slate-100 hover:bg-slate-200 rounded-lg"
+                      title="Close client details"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -3101,7 +3148,7 @@ Generated securely on ClientFlow web server.
                                   <div className="w-20 bg-slate-200 rounded-full h-1.5 overflow-hidden">
                                     <div 
                                       className="bg-emerald-500 h-1.5 rounded-full" 
-                                      style={{ width: `${client.progressPercentage}%` }} 
+                                      style={{ '--width': `${client.progressPercentage}%` } as React.CSSProperties} 
                                     />
                                   </div>
                                   <span className="font-bold">{client.progressPercentage}%</span>
@@ -3165,7 +3212,7 @@ Generated securely on ClientFlow web server.
                         Log Structured Session for: <strong className="text-emerald-700">{isPrivacyMode ? loggingSessionClient.clinicalId : loggingSessionClient.name}</strong>
                       </h3>
                     </div>
-                    <button onClick={() => setLoggingSessionClient(null)} className="text-slate-400 hover:text-slate-600 p-1">
+                    <button onClick={() => setLoggingSessionClient(null)} className="text-slate-400 hover:text-slate-600 p-1" title="Close session logger">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
@@ -3182,6 +3229,7 @@ Generated securely on ClientFlow web server.
                           required
                           value={sessionForm.date}
                           onChange={(e) => setSessionForm({...sessionForm, date: e.target.value})}
+                          title="Session Date"
                           className="w-full text-xs p-2.5 bg-slate-50 border border-slate-205 rounded-xl text-slate-900"
                         />
                       </div>
@@ -3192,6 +3240,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={sessionForm.durationMinutes}
                           onChange={(e) => setSessionForm({...sessionForm, durationMinutes: Number(e.target.value)})}
+                          title="Session Duration"
                           className="w-full text-xs p-2.5 bg-slate-50 border border-slate-205 rounded-xl text-slate-900"
                         >
                           <option value={30}>30 Minutes</option>
@@ -3241,6 +3290,7 @@ Generated securely on ClientFlow web server.
                           max="10"
                           value={sessionForm.energyLevel}
                           onChange={(e) => setSessionForm({...sessionForm, energyLevel: Number(e.target.value)})}
+                          title="Energy Level"
                           className="w-full accent-emerald-500 bg-slate-200 h-1 rounded-lg"
                         />
                         <div className="flex justify-between text-[9px] text-slate-400">
@@ -3261,6 +3311,7 @@ Generated securely on ClientFlow web server.
                           max="10"
                           value={sessionForm.sleepQuality}
                           onChange={(e) => setSessionForm({...sessionForm, sleepQuality: Number(e.target.value)})}
+                          title="Sleep Quality"
                           className="w-full accent-indigo-500 bg-slate-200 h-1 rounded-lg"
                         />
                         <div className="flex justify-between text-[9px] text-slate-400">
@@ -3434,7 +3485,7 @@ Generated securely on ClientFlow web server.
                              <span>{recordingProgress}% done</span>
                           </div>
                           <div className="w-full bg-slate-800 rounded-full h-1 overflow-hidden">
-                            <div className={`h-1 transition-all duration-300 ${isRecordingPaused ? 'bg-amber-450' : 'bg-emerald-400'}`} style={{ width: `${recordingProgress}%` }} />
+                            <div className={`h-1 transition-all duration-300 ${isRecordingPaused ? 'bg-amber-450' : 'bg-emerald-400'}`} style={{ '--width': `${recordingProgress}%` } as React.CSSProperties} />
                           </div>
                           <p className="italic text-slate-400">
                             {isRecordingPaused 
@@ -3493,6 +3544,7 @@ Generated securely on ClientFlow web server.
                         <select
                           value={sessionForm.mediaUrlOption}
                           onChange={(e) => setSessionForm({...sessionForm, mediaUrlOption: e.target.value})}
+                          title="Media Attachment"
                           className="w-full text-xs p-2.5 bg-slate-50 border border-slate-205 rounded-xl text-slate-900"
                         >
                           <option value="none">No image attached</option>
@@ -3733,7 +3785,7 @@ Generated securely on ClientFlow web server.
                                 onMouseEnter={() => setShowProgressTooltip(true)}
                                 onMouseLeave={() => setShowProgressTooltip(false)}
                               >
-                                <div className="bg-emerald-500 h-3 rounded-full transition-all duration-300" style={{ width: `${selectedClient.progressPercentage}%` }} />
+                                <div className="bg-emerald-500 h-3 rounded-full transition-all duration-300" style={{ '--width': `${selectedClient.progressPercentage}%` } as React.CSSProperties} />
                               </div>
 
                               {/* Tooltip */}
@@ -4124,6 +4176,7 @@ Generated securely on ClientFlow web server.
                             <select
                               value={compareSessionIdA}
                               onChange={(e) => setCompareSessionIdA(e.target.value)}
+                              title="Session A Selector"
                               className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-400 text-slate-800 font-medium"
                             >
                               {[...selectedClient.history].sort((a,b) => a.date.localeCompare(b.date)).map(h => (
@@ -4139,6 +4192,7 @@ Generated securely on ClientFlow web server.
                             <select
                               value={compareSessionIdB}
                               onChange={(e) => setCompareSessionIdB(e.target.value)}
+                              title="Session B Selector"
                               className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-400 text-slate-800 font-medium"
                             >
                               {[...selectedClient.history].sort((a,b) => a.date.localeCompare(b.date)).map(h => (
@@ -4470,12 +4524,14 @@ Generated securely on ClientFlow web server.
                             value={consultationSearchQuery}
                             onChange={(e) => setConsultationSearchQuery(e.target.value)}
                             placeholder="Filter logs by keyword, note, tag..."
+                            title="Search consultation logs"
                             className="w-full text-[11px] pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:bg-white transition-all text-slate-700"
                           />
                           {consultationSearchQuery && (
                             <button
                               onClick={() => setConsultationSearchQuery('')}
                               className="absolute right-2 top-2 text-slate-400 hover:text-slate-605 transition"
+                              title="Clear search"
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>
@@ -4714,6 +4770,7 @@ Generated securely on ClientFlow web server.
                             id="chart-tag-filter"
                             value={chartSelectedTag}
                             onChange={(e) => setChartSelectedTag(e.target.value)}
+                            title="Case Group Filter"
                             className="bg-transparent border-none text-[10px] font-bold text-slate-700 focus:outline-none cursor-pointer pr-1"
                           >
                             <option value="all">All Sub-Groups</option>
@@ -4838,7 +4895,7 @@ Generated securely on ClientFlow web server.
                                 <span className="font-mono text-slate-500">{matchingCount} ({Math.round(ratio)}%)</span>
                               </div>
                               <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                                <div className="bg-slate-900 h-1.5" style={{ width: `${ratio}%` }} />
+                                <div className="bg-slate-900 h-1.5" style={{ '--width': `${ratio}%` } as React.CSSProperties} />
                               </div>
                             </div>
                           );
@@ -4927,7 +4984,7 @@ Generated securely on ClientFlow web server.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-slate-400">
-            <a href="https://clientflow.lbtech.site" target="_blank" className="hover:text-emerald-400 transition">website</a>
+            <a href="https://clientflow.lbtech.site" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition">website</a>
             <span>·</span>
             <span className="font-mono">hello@lbtech.ng</span>
             <span>·</span>

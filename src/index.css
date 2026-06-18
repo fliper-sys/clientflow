@@ -171,3 +171,8 @@ input, textarea, select {
 .card, .shadow-sm {
   border-radius: 18px !important;
 }
+
+/* Dynamic width utility using CSS variables */
+[style*="--width"] {
+  width: var(--width, 0%);
+}
