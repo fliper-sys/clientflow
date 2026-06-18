@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Avatar from './Avatar';
 import { 
   User, 
   Lock, 
@@ -234,9 +235,9 @@ export default function SettingsPanel({
             <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
             
             <div className="relative group/avatar cursor-pointer mb-3.5" onClick={() => setShowAvatarModal(true)}>
-              <img 
+              <Avatar 
                 src={formData.avatarUrl} 
-                alt={formData.fullName} 
+                name={formData.fullName} 
                 className="w-24 h-24 rounded-full object-cover border-4 border-slate-100 shadow-md group-hover/avatar:opacity-85 transition-opacity"
               />
               <div className="absolute bottom-0 right-0 bg-slate-900 text-white p-1.5 rounded-full shadow border-2 border-white hover:bg-slate-850">
@@ -775,9 +776,9 @@ export default function SettingsPanel({
                         isSelected ? 'border-emerald-500 bg-emerald-50/20 shadow-md ring-2 ring-emerald-500/20' : 'border-slate-150'
                       }`}
                     >
-                      <img 
+                      <Avatar 
                         src={av.url} 
-                        alt={av.name} 
+                        name={av.name} 
                         className="w-16 h-16 rounded-full object-cover mx-auto shadow-sm"
                       />
                       <span className="text-[10px] font-bold text-slate-600 block mt-1.5 truncate">

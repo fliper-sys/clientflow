@@ -24,6 +24,7 @@ import {
   BookOpen
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import Avatar from './Avatar';
 
 const PRESET_AVATARS = [
   { name: 'Waving Professional Feminine', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWpweHFhcDNhNGRrNzN6M2ZhbXJndG95Z3pxdWt0OXBhMnAxbmswMiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/Vbd8eCrzQsh6p60fVP/giphy.gif' },
@@ -409,7 +410,7 @@ export default function PractitionerOnboarding({ onComplete, isDarkMode, toggleD
                                 : 'border-slate-200 dark:border-[#1e293b] opacity-75 hover:opacity-100 hover:scale-102'
                             }`}
                           >
-                            <img src={avatar.url} alt={avatar.name} className="w-full h-full object-cover" />
+                            <Avatar src={avatar.url} name={avatar.name} className="w-full h-full object-cover" />
                             {avatarUrl === avatar.url && (
                               <div className="absolute inset-0 bg-slate-900/40 flex items-center justify-center">
                                 <Check className="w-3.5 h-3.5 text-emerald-300 stroke-[3px]" />
