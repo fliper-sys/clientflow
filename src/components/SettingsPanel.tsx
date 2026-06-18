@@ -62,12 +62,12 @@ interface SettingsPanelProps {
 }
 
 const PRESET_AVATARS = [
-  { id: 'fem-1', name: 'Dr. Lauren Bennett', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=250' },
-  { id: 'male-1', name: 'Dr. Andrew Marcus', url: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=250' },
-  { id: 'fem-2', name: 'Dr. Evelyn Carter', url: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=250' },
-  { id: 'male-2', name: 'Dr. David Kim', url: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=250' },
-  { id: 'non-bi', name: 'Dr. Jordan West', url: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=250' },
-  { id: 'fem-3', name: 'Therapist Sarah', url: 'https://images.unsplash.com/photo-1614608682850-e0d6ed316d47?auto=format&fit=crop&q=80&w=250' }
+  { id: 'fem-1', name: 'Waving Professional Feminine', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWpweHFhcDNhNGRrNzN6M2ZhbXJndG95Z3pxdWt0OXBhMnAxbmswMiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/Vbd8eCrzQsh6p60fVP/giphy.gif' },
+  { id: 'male-1', name: 'Waving Professional Masculine', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzlzYnhrMGtyenNzZHhtMjg0ZjFzb2JmNDF0ZzhvdmNxNnpiYzZzMSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/L3W2vFz8fHl4T6g8gS/giphy.gif' },
+  { id: 'fem-2', name: 'Laptop Typing Corporate', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbW81bWYwdWttNW90YmhyY2pnemV4bWVwZWtrYXg2OGphcmxlMzl0cCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/3oKIPnAiaWToIatK92/giphy.gif' },
+  { id: 'male-2', name: 'Workstation Coding', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMTIyamlqMmlwdzYyeHZyMTZyYTh6aGR3NWtlZ3N1YXZyandtcDgwaiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/uWYyZ86U7p8fS674jY/giphy.gif' },
+  { id: 'non-bi', name: 'Creative Thinker', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMnllYnV1M2Q0b3pxaG9na2Y5ZXF6MnloMTYxOXpyY3Vub2o0ZmE4YyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/eNu6W91XFwBby5N5jV/giphy.gif' },
+  { id: 'fem-3', name: 'Joyful Coffee Break', url: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMTYwenYxZHdrZHoxajJyd3R5MmZzZXZndjRycTZpdDdzMjRxNnhlZiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/j4eKoz2bB1fA1V2NnB/giphy.gif' }
 ];
 
 export default function SettingsPanel({

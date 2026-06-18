@@ -69,6 +69,19 @@ import PersonalDocsPanel from './components/PersonalDocsPanel';
 import SettingsPanel from './components/SettingsPanel';
 import PractitionerOnboarding from './components/PractitionerOnboarding';
 
+const ANIMATED_BITMOJIS = [
+  "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzlzYnhrMGtyenNzZHhtMjg0ZjFzb2JmNDF0ZzhvdmNxNnpiYzZzMSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/L3W2vFz8fHl4T6g8gS/giphy.gif", // Waving boy
+  "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWpweHFhcDNhNGRrNzN6M2ZhbXJndG95Z3pxdWt0OXBhMnAxbmswMiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/Vbd8eCrzQsh6p60fVP/giphy.gif", // Waving girl
+  "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMXZudjRraTFsNXQyeWwwYWZnbTJub2Y2ZDJ1MzR5bXB3bDR0ZWZudSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/hW7gq5T8zK1eomf1eH/giphy.gif", // Blinking girl
+  "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMTIyamlqMmlwdzYyeHZyMTZyYTh6aGR3NWtlZ3N1YXZyandtcDgwaiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/uWYyZ86U7p8fS674jY/giphy.gif", // Laptop coding boy
+  "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMnllYnV1M2Q0b3pxaG9na2Y5ZXF6MnloMTYxOXpyY3Vub2o0ZmE4YyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/eNu6W91XFwBby5N5jV/giphy.gif", // Thinking girl
+  "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNWVpODRkdnFlZnhtOXltdHYyd3BwbnZobzNuOWozaXZ3czN6NXpyZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/X8u8oKk6lGCOpE7hY5/giphy.gif", // Heart eyes girl
+  "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbTdwcGdyNHF1cnRwNjB0Nmlidm1xazg1YjA3NWZpeWlyc3MwcWFzeCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/gLpA6o2bK5jA0v2AAs/giphy.gif", // Thumbs up boy
+  "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMTYwenYxZHdrZHoxajJyd3R5MmZzZXZndjRycTZpdDdzMjRxNnhlZiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/j4eKoz2bB1fA1V2NnB/giphy.gif", // Coffee mug boy
+  "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbW81bWYwdWttNW90YmhyY2pnemV4bWVwZWtrYXg2OGphcmxlMzl0cCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/3oKIPnAiaWToIatK92/giphy.gif", // MacBook typing girl
+  "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzFmeXZzYWNscHBtMHh1NXpyNTU2amVvN3RxbHJpcXgyc2l0YnR0OSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/93dV3beSg7gT8N8atG/giphy.gif"  // Happy laughing girl
+];
+
 export default function App() {
   // Practitioner Accounts Registry (Multi-profile Support)
   const [practitioners, setPractitioners] = useState<any[]>(() => {
@@ -257,7 +270,7 @@ export default function App() {
       workHoursStart: '09:00',
       workHoursEnd: '17:00',
       motto: 'Dedicated to providing evidence-based, compassionate care. Helping clients build resilience, align goals, and navigate life\'s complexities in a secure therapeutic space.',
-      avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=250',
+      avatarUrl: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWpweHFhcDNhNGRrNzN6M2ZhbXJndG95Z3pxdWt0OXBhMnAxbmswMiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/Vbd8eCrzQsh6p60fVP/giphy.gif',
       maxCaseload: 25,
       alertSound: 'classic-chime'
     };
@@ -980,7 +993,7 @@ export default function App() {
       id: newId,
       name: newClientForm.name,
       clinicalId: clipId,
-      avatar: `https://images.unsplash.com/photo-${1500000000000 + Math.floor(Math.random() * 999999)}?w=150&auto=format&fit=crop&q=80`,
+      avatar: ANIMATED_BITMOJIS[Math.floor(Math.random() * ANIMATED_BITMOJIS.length)],
       goals: newClientForm.goals,
       progressPercentage: 20, // initial
       tags: newClientForm.tagsText.split(',').map(s => s.trim()).filter(Boolean),
